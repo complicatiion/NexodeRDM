@@ -11,6 +11,7 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        CrashGuard.Install();
         AppReset.WaitForPrevious(args);
         args = [.. args.Where(a => !a.StartsWith("--wait-pid=", StringComparison.Ordinal))];
         StartArgs = args;

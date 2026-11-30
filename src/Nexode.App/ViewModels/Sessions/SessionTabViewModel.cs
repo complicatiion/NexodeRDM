@@ -83,6 +83,7 @@ public abstract partial class SessionTabViewModel : TabViewModel
 
     partial void OnStateChanged(SessionState value)
     {
+        Owner?.SessionStateChanged();
         OnPropertyChanged(nameof(IsConnecting));
         OnPropertyChanged(nameof(IsConnected));
         OnPropertyChanged(nameof(IsEnded));

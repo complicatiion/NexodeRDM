@@ -35,24 +35,6 @@ public sealed record ShortcutItem(string Action, IReadOnlyList<string> Keys)
 /// <summary>v0.0.4 settings: start, home page, dashboard, live status, web panels, tray, updates, history, sample cleanup.</summary>
 public sealed partial class SettingsTabViewModel
 {
-    public static int PageOf(string? page) => page switch
-    {
-        "behavior" => 1,
-        "startup" => 2,
-        "home" => 3,
-        "features" => 4,
-        "dashboard" => 5,
-        "security" => 6,
-        "data" => 7,
-        "categories" => 8,
-        "environments" => 9,
-        "profiles" => 10,
-        "integration" => 11,
-        "diagnostics" => 12,
-        "about" => 13,
-        _ => 0
-    };
-
     /// <summary>About page (last settings page).</summary>
     public AboutTabViewModel About { get; } = new();
 
@@ -310,8 +292,15 @@ public sealed partial class SettingsTabViewModel
     partial void OnUpdateCheckChanged(bool value)
     {
         if (_loading) return;
-        S.UpdateCheck = value;
+        if (value)
+        {
+            ConfirmUpdateOptIn();
+            return;
+        }
+
+        S.UpdateCheck = false;
         Save();
+        OnUpdateInfoChanged();
     }
 
     [RelayCommand]
@@ -328,7 +317,7 @@ public sealed partial class SettingsTabViewModel
             UpdateText = Loc.T("Update.Failed");
         }
 
-        OnPropertyChanged(nameof(UpdateAvailable));
+        OnUpdateInfoChanged();
     }
 
     [RelayCommand]

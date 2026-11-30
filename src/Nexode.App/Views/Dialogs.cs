@@ -285,9 +285,26 @@ public static class Dialog
     }
 
     /// <summary>Password generator; returns the chosen password or null.</summary>
-    public static async Task<string?> GeneratePasswordAsync(Window owner)
+    /// <summary>Free color choice (custom entry color); null = cancelled.</summary>
+    public static async Task<Color?> PickColorAsync(Window owner, Color initial)
+    {
+        var view = new ColorView
+        {
+            Color = initial, IsAlphaEnabled = false, IsAlphaVisible = false, IsColorPaletteVisible = false, IsAccentColorsVisible = false,
+            Width = 330, HorizontalAlignment = HorizontalAlignment.Center
+        };
+        var dlg = new DialogWindow(Loc.T("Color.Custom"), "pipette", 400) { Body = view };
+        dlg.AddButton(Loc.T("Cancel"), "x", false, false, null, null);
+        dlg.AddButton(Loc.T("Ok"), "check", true, false, null, "ok");
+        return await dlg.ShowDialog<object?>(owner) is "ok" ? view.Color : null;
+    }
+
+    /// <param name="standalone">Tool mode (top bar): the main button copies the password instead of using it.</param>
+    public static async Task<string?> GeneratePasswordAsync(Window owner, bool standalone = false)
     {
         var length = new Slider { Minimum = 8, Maximum = 64, Value = 24, TickFrequency = 1, IsSnapToTickEnabled = true, Width = 260 };
+        var phrase = new CheckBox { Content = Loc.T("Generator.Passphrase") };
+        var strength = new TextBlock { Classes = { "muted", "small" } };
         var lengthText = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Width = 28, Classes = { "mono" } };
         var upper = new ToggleSwitch { IsChecked = true, OnContent = "A–Z", OffContent = "A–Z" };
         var lower = new ToggleSwitch { IsChecked = true, OnContent = "a–z", OffContent = "a–z" };
@@ -300,9 +317,18 @@ public static class Dialog
 
         void Generate()
         {
+            var words = phrase.IsChecked == true;
+            length.Minimum = words ? 3 : 8;
+            length.Maximum = words ? 12 : 64;
             lengthText.Text = ((int)length.Value).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            output.Text = PasswordGenerator.Create((int)length.Value, upper.IsChecked == true, lower.IsChecked == true, digits.IsChecked == true,
-                symbols.IsChecked == true, ambiguous.IsChecked == true);
+            var options = new Core.Security.PasswordOptions
+            {
+                Length = (int)length.Value, Upper = upper.IsChecked == true, Lower = lower.IsChecked == true, Digits = digits.IsChecked == true,
+                Symbols = symbols.IsChecked == true, NoAmbiguous = ambiguous.IsChecked == true, Passphrase = words
+            };
+            output.Text = Core.Security.PasswordGenerator.Generate(options);
+            var bits = Core.Security.PasswordGenerator.Entropy(options);
+            strength.Text = Loc.F("Generator.Strength", (int)bits, Loc.T(bits >= 100 ? "Generator.Strong" : bits >= 70 ? "Generator.Good" : "Generator.Weak"));
         }
 
         length.PropertyChanged += (_, e) =>
@@ -310,6 +336,11 @@ public static class Dialog
             if (e.Property == RangeBase.ValueProperty) Generate();
         };
         foreach (var t in new ToggleButton[] { upper, lower, digits, symbols, ambiguous }) t.IsCheckedChanged += (_, _) => Generate();
+        phrase.IsCheckedChanged += (_, _) =>
+        {
+            length.Value = phrase.IsChecked == true ? 5 : 24;
+            Generate();
+        };
         regen.Click += (_, _) => Generate();
         Generate();
 
@@ -331,10 +362,14 @@ public static class Dialog
         panel.Children.Add(outRow);
         panel.Children.Add(lengthRow);
         panel.Children.Add(sets);
-        panel.Children.Add(ambiguous);
+        var flags = new WrapPanel { ItemSpacing = 18 };
+        flags.Children.Add(ambiguous);
+        flags.Children.Add(phrase);
+        panel.Children.Add(flags);
+        panel.Children.Add(strength);
         var dlg = new DialogWindow(Loc.T("Generator.Title"), "wand-sparkles", 500) { Body = panel };
-        dlg.AddButton(Loc.T("Cancel"), "x", false, false, null, null);
-        dlg.AddButton(Loc.T("Generator.Use"), "check", true, false, null, "ok");
+        dlg.AddButton(Loc.T(standalone ? "Close" : "Cancel"), "x", false, false, null, null);
+        dlg.AddButton(Loc.T(standalone ? "Generator.Copy" : "Generator.Use"), standalone ? "copy" : "check", true, false, null, "ok");
         return await dlg.ShowDialog<object?>(owner) is "ok" ? output.Text : null;
     }
 
@@ -375,32 +410,12 @@ public static class Dialog
     }
 }
 
-/// <summary>Cryptographically random passwords.</summary>
+/// <summary>Cryptographically random passwords (see <see cref="Core.Security.PasswordGenerator"/>).</summary>
 public static class PasswordGenerator
 {
-    public static string Create(int length, bool upper, bool lower, bool digits, bool symbols, bool noAmbiguous)
-    {
-        var sets = new List<string>();
-        if (upper) sets.Add(noAmbiguous ? "ABCDEFGHJKLMNPQRSTUVWXYZ" : "ABCDEFGHIJKLMNOPQRSTUVWXYZ");
-        if (lower) sets.Add(noAmbiguous ? "abcdefghijkmnopqrstuvwxyz" : "abcdefghijklmnopqrstuvwxyz");
-        if (digits) sets.Add(noAmbiguous ? "23456789" : "0123456789");
-        if (symbols) sets.Add("!#$%&*+-=?@^_~.:;");
-        if (sets.Count == 0) sets.Add("abcdefghijkmnopqrstuvwxyz");
-        var all = string.Concat(sets);
-        var chars = new char[Math.Max(length, sets.Count)];
-        // One character of every chosen class, the rest from all classes, then shuffled.
-        for (var i = 0; i < chars.Length; i++)
+    public static string Create(int length, bool upper, bool lower, bool digits, bool symbols, bool noAmbiguous) =>
+        Core.Security.PasswordGenerator.Generate(new Core.Security.PasswordOptions
         {
-            var pool = i < sets.Count ? sets[i] : all;
-            chars[i] = pool[RandomNumberGenerator.GetInt32(pool.Length)];
-        }
-
-        for (var i = chars.Length - 1; i > 0; i--)
-        {
-            var j = RandomNumberGenerator.GetInt32(i + 1);
-            (chars[i], chars[j]) = (chars[j], chars[i]);
-        }
-
-        return new string(chars);
-    }
+            Length = length, Upper = upper, Lower = lower, Digits = digits, Symbols = symbols, NoAmbiguous = noAmbiguous
+        });
 }

@@ -118,7 +118,8 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         AutoSources = [new("Theme.FixedTimes"), new("Theme.Sun")];
         DarkVariants = [new("Theme.Dark"), new("Theme.Nexode"), new("Theme.Shadow"), new("Theme.Amoled"), new("Theme.Mica")];
         LightVariants = [new("Theme.Light"), new("Theme.Lightweight")];
-        Languages = [.. Loc.Languages.Select(l => new OptionItem("=" + l.Name, flag: l.Code))];
+        // "Auto" first: follows the display language of the system (English when Nexode does not have it).
+        Languages = [new OptionItem("Language.Auto", "globe"), .. Loc.Languages.Select(l => new OptionItem("=" + l.Name, flag: l.Code))];
         OpenBehaviors = [new("Open.Focus"), new("Open.NewTab")];
         SortModes = [new("Sort.Manual"), new("Sort.Name"), new("Sort.Kind"), new("Sort.LastUsed")];
         EncryptionModes = [new("Security.EncSecrets"), new("Security.EncFull")];
@@ -130,6 +131,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     }
 
     public override string Key => "settings";
+    public override bool RefreshWhenHidden => false;
     public override TabViewModel Recreate() => new SettingsTabViewModel();
 
     private static AppSettings S => AppHost.Settings;
@@ -249,7 +251,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         AutoFolderColors = S.AutoFolderColors;
         Greetings = S.Greetings;
         ShowHints = S.ShowHints;
-        LanguageIndex = Math.Max(0, Loc.Languages.ToList().FindIndex(l => l.Code == Loc.Language));
+        LanguageIndex = Loc.IsAuto ? 0 : 1 + Math.Max(0, Loc.Languages.ToList().FindIndex(l => l.Code == Loc.Language));
         OpenBehaviorIndex = (int)S.OpenBehavior;
         RootSortIndex = (int)S.RootSort;
         FoldersFirst = S.FoldersFirst;
@@ -272,6 +274,8 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         LoadV3();
         LoadV4();
         LoadLists();
+        LoadCapture();
+        LoadV11();
         _loading = false;
     }
 
@@ -325,10 +329,11 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
     private void Relocalize()
     {
-        foreach (var o in ThemeNames.Concat(AutoSources).Concat(DarkVariants).Concat(LightVariants).Concat(OpenBehaviors).Concat(SortModes).Concat(EncryptionModes).Concat(ScaleOptions)) o.Relocalize();
+        foreach (var o in Languages.Concat(ThemeNames).Concat(AutoSources).Concat(DarkVariants).Concat(LightVariants).Concat(OpenBehaviors).Concat(SortModes).Concat(EncryptionModes).Concat(ScaleOptions)) o.Relocalize();
         RelocalizeFeatures();
         OnPropertyChanged(nameof(AnimationSpeedText));
         RelocalizeV4();
+        RelocalizeV11();
         Refresh();
     }
 
@@ -488,7 +493,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     partial void OnLanguageIndexChanged(int value)
     {
         if (_loading || value < 0) return;
-        S.Language = Loc.Languages[Math.Clamp(value, 0, Loc.Languages.Count - 1)].Code;
+        S.Language = value == 0 ? Loc.AutoLanguage : Loc.Languages[Math.Clamp(value - 1, 0, Loc.Languages.Count - 1)].Code;
         S.Save();
         Dispatcher.UIThread.Post(() => Loc.Apply(S.Language), DispatcherPriority.Background);
     }

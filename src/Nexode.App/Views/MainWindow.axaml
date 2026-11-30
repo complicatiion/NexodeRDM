@@ -38,9 +38,13 @@
     <ctl:StableViewTemplate DataType="{x:Type vm:SettingsTabViewModel}" View="{x:Type v:SettingsView}" />
     <ctl:StableViewTemplate DataType="{x:Type vm:AboutTabViewModel}" View="{x:Type v:AboutView}" />
     <ctl:StableViewTemplate DataType="{x:Type vm:TrashTabViewModel}" View="{x:Type v:TrashView}" />
+    <ctl:StableViewTemplate DataType="{x:Type vm:BackupsTabViewModel}" View="{x:Type v:BackupsView}" />
     <ctl:StableViewTemplate DataType="{x:Type vm:HistoryTabViewModel}" View="{x:Type v:HistoryView}" />
     <ctl:StableViewTemplate DataType="{x:Type vm:FtpServerTabViewModel}" View="{x:Type v:FtpServerView}" />
     <ctl:StableViewTemplate DataType="{x:Type vm:LanSyncTabViewModel}" View="{x:Type v:LanSyncView}" />
+    <ctl:StableViewTemplate DataType="{x:Type vm:SysAdminTabViewModel}" View="{x:Type v:SysAdminView}" />
+    <ctl:StableViewTemplate DataType="{x:Type vm:MediaTabViewModel}" View="{x:Type v:MediaView}" />
+    <ctl:StableViewTemplate DataType="{x:Type vm:DatabaseTabViewModel}" View="{x:Type v:DatabaseView}" />
     <DataTemplate DataType="s:TerminalTabViewModel"><sv:TerminalSessionView /></DataTemplate>
     <ctl:StableViewTemplate DataType="{x:Type s:FileBrowserTabViewModel}" View="{x:Type sv:FileBrowserView}" />
     <DataTemplate DataType="s:VncTabViewModel"><sv:VncSessionView /></DataTemplate>
@@ -65,15 +69,21 @@
           </Button>
 
           <StackPanel DockPanel.Dock="Bottom" Spacing="2">
-            <Border Classes="divider" Margin="6,4,6,6" />
-            <Button Classes="rail" Command="{Binding OpenTrashCommand}" ToolTip.Tip="{DynamicResource S.Tab.Trash}">
+            <Border Classes="divider" Margin="6,4,6,6" IsVisible="{Binding ShowRailBottomDivider}" />
+            <Button Classes="rail" Command="{Binding OpenBackupsCommand}" ToolTip.Tip="{DynamicResource S.Backup.Title}" IsVisible="{Binding ShowRailBackups}">
+              <StackPanel Orientation="Horizontal" Spacing="12">
+                <ctl:LineIcon Icon="archive" Size="20" />
+                <TextBlock Text="{DynamicResource S.Backup.Title}" IsVisible="{Binding RailExpanded}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+            <Button Classes="rail" Command="{Binding OpenTrashCommand}" ToolTip.Tip="{DynamicResource S.Tab.Trash}" ContextRequested="TrashContext" IsVisible="{Binding ShowRailTrash}">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <ctl:LineIcon Icon="trash-2" Size="20" />
                 <TextBlock Text="{DynamicResource S.Tab.Trash}" IsVisible="{Binding RailExpanded}" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
-            <Border Classes="divider" Margin="6,4,6,6" />
-            <Button Classes="rail" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="{DynamicResource S.Tab.Settings}">
+            <Border Classes="divider" Margin="6,4,6,6" IsVisible="{Binding ShowRailSettingsDivider}" />
+            <Button Classes="rail" Command="{Binding OpenSettingsCommand}" ToolTip.Tip="{DynamicResource S.Tab.Settings}" IsVisible="{Binding ShowRailSettings}">
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <ctl:LineIcon Icon="settings" Size="20" />
                 <TextBlock Text="{DynamicResource S.Tab.Settings}" IsVisible="{Binding RailExpanded}" VerticalAlignment="Center" />
@@ -94,6 +104,13 @@
                   </DataTemplate>
                 </ListBox.ItemTemplate>
               </ListBox>
+              <Border Classes="divider" Margin="6,4,6,6" IsVisible="{Binding ShowRailAdmin}" />
+              <Button Classes="rail" Command="{Binding OpenSysAdminCommand}" IsVisible="{Binding ShowRailAdmin}" ToolTip.Tip="{DynamicResource S.Admin.Title}">
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <ctl:LineIcon Icon="shield-check" Size="20" />
+                  <TextBlock Text="{DynamicResource S.Admin.Title}" IsVisible="{Binding RailExpanded}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
               <Border Classes="divider" Margin="6,4,6,6" />
             </StackPanel>
 
@@ -388,13 +405,42 @@
                     ToolTip.Tip="{Binding VaultTip}">
               <ctl:LineIcon Icon="{Binding VaultIcon}" Size="18" />
             </Button>
+            <!-- Quick actions for the active remote session (red: they end something) -->
+            <StackPanel Orientation="Horizontal" Spacing="2" IsVisible="{Binding ShowQuickActions}" Margin="0,0,4,0">
+              <Button Classes="icon topbar quickdanger" Click="QuickClose" ToolTip.Tip="{DynamicResource S.Quick.Close}" IsEnabled="{Binding HasActiveSession}">
+                <ctl:LineIcon Icon="square-x" Size="18" />
+              </Button>
+              <Button Classes="icon topbar quickdanger" Click="QuickSignOut" ToolTip.Tip="{DynamicResource S.Quick.SignOut}" IsEnabled="{Binding HasActiveSession}">
+                <ctl:LineIcon Icon="log-out" Size="18" />
+              </Button>
+              <Button Classes="icon topbar quickdanger" Click="QuickForceSignOut" ToolTip.Tip="{DynamicResource S.Quick.ForceSignOut}" IsEnabled="{Binding HasActiveSession}">
+                <ctl:LineIcon Icon="user-round-x" Size="18" />
+              </Button>
+              <Button Classes="icon topbar quickdanger" Click="QuickCloseAll" ToolTip.Tip="{DynamicResource S.Quick.CloseAll}" IsEnabled="{Binding HasSessions}">
+                <ctl:LineIcon Icon="circle-x" Size="18" />
+              </Button>
+            </StackPanel>
+            <Button Classes="icon topbar" Click="TakeScreenshot" IsVisible="{Binding ShowCapture}" ToolTip.Tip="{DynamicResource S.Capture.ShotTip}"
+                    ContextRequested="CaptureContext">
+              <ctl:LineIcon Icon="camera" Size="18" />
+            </Button>
+            <Button Classes="icon topbar" Classes.recording="{Binding IsRecording}" Click="ToggleRecording" IsVisible="{Binding ShowRecord}"
+                    ToolTip.Tip="{Binding RecordTip}" ContextRequested="CaptureContext">
+              <ctl:LineIcon Icon="{Binding RecordIcon}" Size="18" />
+            </Button>
+            <Button Classes="icon topbar" Click="ShowPasswordGenerator" IsVisible="{Binding ShowPasswordGen}" ToolTip.Tip="{DynamicResource S.Generator.Title}">
+              <ctl:LineIcon Icon="wand-sparkles" Size="18" />
+            </Button>
             <Button Classes="icon topbar" Click="ShowPalette" IsVisible="{Binding ShowPalette}" ToolTip.Tip="{DynamicResource S.Palette.Tip}">
               <ctl:LineIcon Icon="command" Size="18" />
+            </Button>
+            <Button Classes="icon topbar" Click="SideBySide" ToolTip.Tip="{DynamicResource S.Dual.Tip}">
+              <ctl:LineIcon Icon="columns-2" Size="19" />
             </Button>
             <Button Classes="icon topbar" Command="{Binding NewWindowCommand}" ToolTip.Tip="{DynamicResource S.Menu.NewWindow}">
               <ctl:LineIcon Icon="app-window" Size="19" />
             </Button>
-            <Button Classes="icon topbar accenticon" Command="{Binding OpenDashboardCommand}" ToolTip.Tip="{DynamicResource S.Tip.Dashboard}" IsVisible="{Binding ShowDashboard}">
+            <Button Classes="icon topbar" Command="{Binding OpenDashboardCommand}" ToolTip.Tip="{DynamicResource S.Tip.Dashboard}" IsVisible="{Binding ShowDashboard}">
               <Button.ContextMenu>
                 <ContextMenu>
                   <MenuItem Header="{DynamicResource S.Dash.Open}" Command="{Binding OpenDashboardCommand}"><MenuItem.Icon><ctl:LineIcon Icon="layout-dashboard" /></MenuItem.Icon></MenuItem>

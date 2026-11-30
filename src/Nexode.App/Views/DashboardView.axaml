@@ -24,7 +24,7 @@
     </DataTemplate>
   </UserControl.Resources>
   <ScrollViewer>
-    <StackPanel MaxWidth="1200" Margin="36,28,36,36" Spacing="20">
+    <StackPanel MaxWidth="1200" Margin="36,28,36,36" Spacing="18">
       <Grid ColumnDefinitions="*,Auto">
         <StackPanel Spacing="4">
           <TextBlock Text="{DynamicResource S.Tab.Dashboard}" Classes="h1" />
@@ -46,13 +46,14 @@
       <ctl:InfoCard HintId="dashboard.livestatus" Icon="activity" Text="{DynamicResource S.Dash.StatusHint}" />
 
       <!-- KPIs -->
-      <ItemsControl ItemsSource="{Binding Kpis}" IsVisible="{Binding ShowKpis}">
+      <!-- Same 18 px gap as between the columns; the negative margin lets the last card end at the right edge -->
+      <ItemsControl ItemsSource="{Binding Kpis}" IsVisible="{Binding ShowKpis}" Margin="0,0,-18,0">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate><UniformGrid Columns="6" /></ItemsPanelTemplate>
         </ItemsControl.ItemsPanel>
         <ItemsControl.ItemTemplate>
           <DataTemplate DataType="vm:Kpi">
-            <Border Classes="card" Margin="0,0,12,0" Padding="16,14">
+            <Border Classes="card" Margin="0,0,18,0">
               <StackPanel Spacing="6">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <ctl:LineIcon Icon="{Binding Icon}" Size="15" Foreground="{DynamicResource B.AccentText}" />

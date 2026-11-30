@@ -10,6 +10,10 @@ namespace Nexode.App.ViewModels;
 
 public sealed partial class RailItem(string key, string icon, string textKey, TreeMode? mode) : ObservableObject
 {
+    /// <summary>Settings → Appearance → Sidebar.</summary>
+    [ObservableProperty]
+    private bool _isShown = true;
+
     public string Key { get; } = key;
     public string Icon { get; } = icon;
     public string TextKey { get; } = textKey;
@@ -207,6 +211,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Tree.Refresh();
         RefreshPins();
         RefreshProfiles();
+        InitTools();
+        RefreshRail();
     }
 
     private void OnReadOnlyBlocked()
@@ -261,6 +267,9 @@ public sealed partial class MainWindowViewModel : ObservableObject
         AppHost.Clipboard.CountdownChanged -= OnClipboard;
         LiveStatus.Changed -= OnLiveStatus;
         Features.Changed -= OnFeaturesChanged;
+        Capture.RecordingChanged -= OnRecordingChanged;
+        _recordTimer?.Stop();
+        _toastTimer.Stop();
     }
 
     /// <summary>Settings → Features changed: menus, tree (greyed kinds), home page and open file browsers follow.</summary>
@@ -271,6 +280,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         foreach (var t in Tabs.Items.OfType<Sessions.SplitTabViewModel>()) t.RefreshFeatures();
         OnPropertyChanged(nameof(ShowDashboard));
         OnPropertyChanged(nameof(ShowPalette));
+        RefreshTools();
+        RefreshRail();
     }
 
     public bool ShowDashboard => Features.On(Features.Monitoring);

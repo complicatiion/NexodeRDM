@@ -7,6 +7,25 @@ namespace Nexode.App.ViewModels;
 
 public sealed record LicenseItem(string Name, string License, string Path);
 
+/// <summary>Rendered text width (UI font) for sorting lists by how wide their text is.</summary>
+public static class TextWidth
+{
+    public static double Of(string text, double size = 13)
+    {
+        try
+        {
+            var ft = new Avalonia.Media.FormattedText(text, System.Globalization.CultureInfo.CurrentCulture, Avalonia.Media.FlowDirection.LeftToRight,
+                new Avalonia.Media.Typeface(Avalonia.Media.FontFamily.Default), size, null);
+            return ft.WidthIncludingTrailingWhitespace;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NullReferenceException)
+        {
+            // No text platform (tests without UI): characters are a good enough measure.
+            return text.Length * size * 0.55;
+        }
+    }
+}
+
 public sealed partial class AboutTabViewModel : TabViewModel
 {
     public AboutTabViewModel()
@@ -24,7 +43,7 @@ public sealed partial class AboutTabViewModel : TabViewModel
     public string DataPath => AppPaths.DataDirectory;
     public bool IsPortable => AppPaths.IsPortable;
 
-    public IReadOnlyList<LicenseItem> Licenses { get; } =
+    private static readonly LicenseItem[] AllLicenses =
     [
         new("Nexode RDM", "MIT", "LICENSE.md"),
         new(".NET", "MIT", "third-party/DOTNET.md"),
@@ -41,6 +60,10 @@ public sealed partial class AboutTabViewModel : TabViewModel
         new("System web views (not shipped)", "WebView2 / WebKit", "third-party/WEBVIEW-RUNTIMES.md")
     ];
 
+    /// <summary>Short licenses first (MIT before Apache-2.0 …), within a license the narrow names first.</summary>
+    public IReadOnlyList<LicenseItem> Licenses { get; } =
+        [.. AllLicenses.OrderBy(l => Math.Round(TextWidth.Of(l.License, 11.5))).ThenBy(l => TextWidth.Of(l.Name)).ThenBy(l => l.Name, StringComparer.Ordinal)];
+
     public override void Refresh()
     {
         Title = Loc.T("Tab.About");
@@ -50,8 +73,25 @@ public sealed partial class AboutTabViewModel : TabViewModel
     [RelayCommand]
     private void OpenLicense(LicenseItem item)
     {
-        var path = System.IO.Path.Combine(AppPaths.LicensesDirectory, item.Path.Replace('/', System.IO.Path.DirectorySeparatorChar));
+        var path = LicensePath(item);
         if (!File.Exists(path) || !Shell.Open(path)) Owner?.ShowToast(Loc.T("Toast.LicenseMissing"), true);
+    }
+
+    private static string LicensePath(LicenseItem item) =>
+        System.IO.Path.Combine(AppPaths.LicensesDirectory, item.Path.Replace('/', System.IO.Path.DirectorySeparatorChar));
+
+    /// <summary>Explorer with the license file selected (the folder when it is missing).</summary>
+    [RelayCommand]
+    private void RevealLicense(LicenseItem item)
+    {
+        var path = LicensePath(item);
+        if (!Shell.Reveal(File.Exists(path) ? path : AppPaths.LicensesDirectory)) Owner?.ShowToast(Loc.T("Toast.LicenseMissing"), true);
+    }
+
+    [RelayCommand]
+    private void OpenLicenseFolder()
+    {
+        if (!Directory.Exists(AppPaths.LicensesDirectory) || !Shell.Open(AppPaths.LicensesDirectory)) Owner?.ShowToast(Loc.T("Toast.LicenseMissing"), true);
     }
 
     [RelayCommand]

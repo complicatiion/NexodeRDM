@@ -49,6 +49,7 @@ public sealed partial class DashboardTabViewModel : TabViewModel
     }
 
     public override string Key => "dashboard";
+    public override bool RefreshWhenHidden => false;
     public override TabViewModel Recreate() => new DashboardTabViewModel();
 
     public IReadOnlyList<Kpi> Kpis { get; private set; } = [];

@@ -248,7 +248,12 @@ public sealed class CommandPalette : Window
         }
 
         yield return Act("Menu.Import", "file-down", () => _ = vm.Actions.ImportAsync(null), "import");
-        yield return Act("Import.Foreign", "file-down", () => _ = vm.Actions.ImportForeignAsync(), "putty", "winscp", "mremoteng", "rdcman", "mobaxterm", "remmina");
+        yield return Act("Import.Foreign", "file-down", () => _ = vm.Actions.ImportForeignAsync(), "putty", "winscp", "mremoteng", "rdcman", "mobaxterm", "remmina", "rdm", "devolutions", "csv", "excel");
+        yield return Act("Export.List", "sheet", () => _ = vm.Actions.ExportListAsync([]), "csv", "excel", "xlsx", "html", "list");
+        if (Features.On(Features.SysAdmin)) yield return Act("Admin.Title", "shield-check", () => vm.OpenSysAdminCommand.Execute(null), "hosts", "services", "event", "registry", "shutdown", "powershell", "admin");
+        if (Features.On(Features.Capture)) yield return Act("Media.Title", "images", () => vm.OpenMediaCommand.Execute(null), "screenshot", "recording", "video", "gallery");
+        if (Features.On(Features.PasswordGen) && vm.Window is { } pwWin) yield return Act("Generator.Title", "wand-sparkles", () => pwWin.OpenPasswordGenerator(), "password", "generate", "passphrase");
+        yield return Act("Db.Title", "database", () => vm.Tabs.OpenOrFocus("db:new", () => new DatabaseTabViewModel(null, null)), "sqlite", "sql", "query");
         if (Features.On(Features.Monitoring)) yield return Act("Tab.Dashboard", "layout-dashboard", () => vm.OpenDashboardCommand.Execute(null), "status", "monitoring");
         if (Features.On(Features.FtpServer)) yield return Act("FtpServer.Title", "server-cog", () => vm.Tabs.OpenOrFocus("ftpserver", () => new FtpServerTabViewModel()), "ftp", "server", "share", "lan");
         if (Features.On(Features.LanSync)) yield return Act("LanSync.Title", "arrow-left-right", () => vm.Tabs.OpenOrFocus("lansync", () => new LanSyncTabViewModel()), "sync", "lan", "computer", "devices");
@@ -257,19 +262,23 @@ public sealed class CommandPalette : Window
         if (vm.HasPassword) yield return Act(vm.IsLocked ? "Vault.Unlock" : "Vault.Lock", vm.IsLocked ? "lock-open" : "lock", () => vm.ToggleLockCommand.Execute(null), "lock", "vault");
         if (Features.On(Features.SshKeys)) yield return Act("Keys.Generate", "key-round", () => _ = SshKeyDialog.ShowAsync(vm), "ssh-keygen", "ed25519", "rsa", "key");
 
-        yield return Page("appearance", "Settings.Appearance", "palette", "Settings.Theme", "Settings.Accent", "Settings.Language", "Theme.Dark", "Theme.Light");
+        yield return Page("quick", "Settings.Quick", "zap", "Settings.Language", "Settings.ShowHints", "Tray.Icon");
+        yield return Page("appearance", "Settings.Appearance", "palette", "Settings.Theme", "Settings.Accent", "Settings.Language", "Theme.Dark", "Theme.Light", "Settings.Transparency", "Settings.Sidebar");
         yield return Page("behavior", "Settings.Behavior", "mouse-pointer-click", "Settings.Terminal", "Settings.Sessions", "Settings.Shortcuts");
         yield return Page("startup", "Settings.Startup", "rocket", "Start.Autostart");
         yield return Page("home", "Settings.Home", "house");
         yield return Page("features", "Settings.Features", "toggle-right", "Feature.Minimal");
         if (Features.On(Features.Monitoring)) yield return Page("dashboard", "Tab.Dashboard", "layout-dashboard", "Status.Title");
         yield return Page("security", "Settings.Security", "shield", "Vault.MasterPassword", "Security.KnownHosts", "Keys.Title");
-        yield return Page("data", "Settings.Data", "database", "Backup.Title", "Settings.ExportConnections", "Reset.Title");
+        yield return Page("sources", "Settings.Sources", "database-zap", "Source.Maintenance", "Settings.ExportConnections", "Import.Foreign");
+        yield return Page("data", "Settings.Data", "hard-drive", "Backup.Title", "Reset.Title", "Tab.History");
         yield return Page("categories", "Settings.Categories", "tags");
         yield return Page("environments", "Settings.Environments", "flag");
         yield return Page("profiles", "Rail.Profiles", "layers");
         yield return Page("integration", "Settings.Integration", "link", "Integration.DataFolder", "Testing.Title");
         yield return Page("diagnostics", "Settings.Diagnostics", "stethoscope", "Diag.Log", "Diag.SshAgent", "Diag.Mica");
+        yield return Page("capture", "Capture.Page", "camera", "Capture.Screenshots", "Capture.Recordings");
+        yield return Page("updates", "Update.Page", "cloud-download", "Update.Auto", "Update.CheckButton");
         yield return Page("about", "Tab.About", "info", "About.Licenses");
     }
 }

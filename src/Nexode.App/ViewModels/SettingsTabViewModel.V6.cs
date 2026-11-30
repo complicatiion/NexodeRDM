@@ -193,8 +193,6 @@ public sealed partial class SettingsTabViewModel
 
     // ------------------------------------------------------------------ diagnostics page
 
-    public const int DiagnosticsPage = 12;
-
     [ObservableProperty]
     private IReadOnlyList<DiagItem> _diagItems = [];
 

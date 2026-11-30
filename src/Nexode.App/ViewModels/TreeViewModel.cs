@@ -15,6 +15,44 @@ public enum TreeMode
     Profiles
 }
 
+/// <summary>Observable list that applies a new item list with as few change notifications as possible.</summary>
+public sealed class BulkCollection<T> : ObservableCollection<T>
+{
+    /// <summary>
+    /// Keeps the unchanged start and end (old instances, so realized rows and the selection stay) and replaces only the
+    /// part in between. Large changes become one reset, which is cheaper than thousands of single notifications.
+    /// </summary>
+    public void Update(IReadOnlyList<T> next, Func<T, T, bool> same, int resetAbove = 200)
+    {
+        var count = Count;
+        var prefix = 0;
+        while (prefix < count && prefix < next.Count && same(this[prefix], next[prefix])) prefix++;
+        var suffix = 0;
+        while (suffix < count - prefix && suffix < next.Count - prefix && same(this[count - 1 - suffix], next[next.Count - 1 - suffix])) suffix++;
+        var removeCount = count - prefix - suffix;
+        var insertCount = next.Count - prefix - suffix;
+        if (removeCount == 0 && insertCount == 0) return;
+        if (removeCount + insertCount > resetAbove)
+        {
+            ReplaceAll(next);
+            return;
+        }
+
+        for (var i = removeCount - 1; i >= 0; i--) RemoveAt(prefix + i);
+        for (var i = 0; i < insertCount; i++) Insert(prefix + i, next[prefix + i]);
+    }
+
+    public void ReplaceAll(IEnumerable<T> items)
+    {
+        CheckReentrancy();
+        Items.Clear();
+        foreach (var i in items) Items.Add(i);
+        OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(Count)));
+        OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs("Item[]"));
+        OnCollectionChanged(new System.Collections.Specialized.NotifyCollectionChangedEventArgs(System.Collections.Specialized.NotifyCollectionChangedAction.Reset));
+    }
+}
+
 /// <summary>Connection tree of one window: flattened rows, search, favorites and recent views.</summary>
 public sealed partial class TreeViewModel : ObservableObject
 {
@@ -29,7 +67,7 @@ public sealed partial class TreeViewModel : ObservableObject
         };
     }
 
-    public ObservableCollection<TreeRow> Rows { get; } = [];
+    public BulkCollection<TreeRow> Rows { get; } = [];
 
     [ObservableProperty]
     private string _searchText = "";
@@ -149,8 +187,8 @@ public sealed partial class TreeViewModel : ObservableObject
             foreach (var r in rows.Where(r => appear.Contains(r.Id))) r.Appear = true;
         }
 
-        Rows.Clear();
-        foreach (var r in rows) Rows.Add(r);
+        // Unchanged rows stay (no new containers), only the changed range is replaced.
+        Rows.Update(rows, TreeRow.Same);
         IsEmpty = tree.Count == 0;
         NoResults = !IsEmpty && rows.Count == 0;
         OnPropertyChanged(nameof(IsSourceEmpty));

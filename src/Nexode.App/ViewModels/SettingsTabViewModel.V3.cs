@@ -359,7 +359,7 @@ public sealed partial class SettingsTabViewModel
         if (!await Dialog.ConfirmAsync(window, Loc.T("Testing.ResetSettings"), Loc.T("Testing.ResetSettingsText"), Loc.T("Testing.Reset"), danger: true)) return;
         var defaults = new AppSettings();
         S.ApplyPreferences(defaults);
-        S.Language = Loc.Language;
+        S.Language = Loc.IsAuto ? Loc.AutoLanguage : Loc.Language;
         S.Save();
         UiState.Instance.ShowHints = S.ShowHints;
         Load();

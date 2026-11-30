@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Nexode.App.Services;
@@ -72,5 +73,18 @@ public partial class StartView : UserControl
         if (current.SequenceEqual(wanted)) return;
         foreach (var c in wanted) Sections.Children.Remove(c);
         foreach (var c in wanted) Sections.Children.Add(c);
+    }
+
+    private void RecentDoubleTapped(object? sender, Avalonia.Input.TappedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is ViewModels.EntryTile tile && DataContext is ViewModels.StartTabViewModel vm) vm.OpenTileCommand.Execute(tile);
+    }
+
+    /// <summary>Right click on a recent entry: the same menu as in the tree.</summary>
+    private void RecentContext(object? sender, ContextRequestedEventArgs e)
+    {
+        if ((sender as Control)?.DataContext is not ViewModels.EntryTile tile || TopLevel.GetTopLevel(this) is not MainWindow window) return;
+        e.Handled = true;
+        window.ShowEntryMenu((Control)sender!, tile.Entry);
     }
 }

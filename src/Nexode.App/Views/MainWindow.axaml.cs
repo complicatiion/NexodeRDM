@@ -112,7 +112,7 @@ public partial class MainWindow : Window
         };
     }
 
-    private MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
+    public MainWindowViewModel? Vm => DataContext as MainWindowViewModel;
 
     /// <summary>Entries of the open tabs (for "restore last tabs" at the next start).</summary>
     private void RememberTabs()
@@ -686,7 +686,7 @@ public partial class MainWindow : Window
         }
 
         items.Add(new Separator());
-        items.Add(Item("Source.Manage", "settings", () => vm.OpenSettingsCommand.Execute(null)));
+        items.Add(Item("Source.Manage", "database", () => vm.OpenSettingsPage("sources")));
         ShowFlyoutMenu((Control)sender!, items, PlacementMode.TopEdgeAlignedLeft);
     }
 
@@ -819,6 +819,12 @@ public partial class MainWindow : Window
                 new Separator(),
                 Item("Copy.Command", "square-terminal", () => _ = a.CopyFieldAsync(e, CopyField.Command), enabled: EntryKinds.IsConnection(e.Kind))
             };
+            if (EntryKinds.HasCredentials(e.Kind) && !e.IsContainer)
+            {
+                items.Add(Item("Copy.Username", "user", () => _ = a.CopyFieldAsync(e, CopyField.Username), enabled: eff.Username is not null));
+                items.Add(Item("Copy.Password", "key-round", () => _ = a.CopyFieldAsync(e, CopyField.Password), enabled: eff.SecretOwner is { } so2 && Ws.HasSecret(so2)));
+            }
+
             items.Add(Sub("Menu.CopyField", "clipboard-copy", copy));
             items.Add(Item("Menu.Details", "info", () => ShowDetailsFlyout(vm.Tree.Rows.FirstOrDefault(r => r.Id == e.Id)), "Space"));
         }
@@ -877,7 +883,7 @@ public partial class MainWindow : Window
             new LineIcon { Icon = c.Icon, Size = 15 })));
         items.Add(Sub("Menu.Category", "tag", categories));
 
-        var envs = new List<Control> { Check(Loc.T("Env.Inherit"), single && e.EnvironmentId is null, () => a.SetEnvironment(ids, null)) };
+        var envs = new List<Control> { Check(Loc.T("Env.Inherit"), single && e.EnvironmentId is null, () => a.SetEnvironment(ids, null), Dot(Avalonia.Media.Brushes.Gray)) };
         foreach (var env in Ws.EnvironmentList)
         {
             var id = env.Id;
@@ -905,6 +911,7 @@ public partial class MainWindow : Window
         }
 
         items.Add(Item("Menu.Export", "file-up", () => _ = a.ExportAsync(ids)));
+        items.Add(Item("Export.List", "sheet", () => _ = a.ExportListAsync(ids)));
         var others = AppHost.Settings.DataSources.Where(d => d.Id != Ws.Info?.Id && File.Exists(d.Path)).ToList();
         if (others.Count > 0)
         {

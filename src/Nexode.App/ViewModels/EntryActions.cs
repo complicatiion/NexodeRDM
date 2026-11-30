@@ -64,6 +64,13 @@ public sealed class EntryActions(MainWindowViewModel owner)
             return;
         }
 
+        if (entry.Kind is EntryKind.Database && DatabaseTabViewModel.SqlitePath(entry) is { } dbPath)
+        {
+            Ws.MarkUsed(entry.Id);
+            owner.Tabs.OpenOrFocus("db:" + entry.Id, () => new DatabaseTabViewModel(entry.Id, dbPath));
+            return;
+        }
+
         if (entry.Kind is EntryKind.Database or EntryKind.Credential or EntryKind.Note)
         {
             Ws.MarkUsed(entry.Id);
@@ -632,7 +639,8 @@ public sealed class EntryActions(MainWindowViewModel owner)
                 FileTypeFilter =
                 [
                     new FilePickerFileType("Nexode") { Patterns = ["*.nexode"] },
-                    new FilePickerFileType(Loc.T("Import.ForeignFiles")) { Patterns = ["*.xml", "*.rdg", "*.rdp", "config"] }
+                    new FilePickerFileType(Loc.T("Import.ForeignFiles")) { Patterns = ["*.rdm", "*.xml", "*.rdg", "*.rdp", "config"] },
+                    new FilePickerFileType(Loc.T("Import.ListFiles")) { Patterns = ["*.csv", "*.tsv", "*.json", "*.xml", "*.xlsx"] }
                 ]
             });
             path = files.FirstOrDefault()?.TryGetLocalPath();
@@ -676,6 +684,8 @@ public sealed class EntryActions(MainWindowViewModel owner)
             (Loc.T("Import.FromWinScp"), "folder-lock", Loc.T("Import.FromWinScpInfo")),
             (Loc.T("Import.FromMobaXterm"), "monitor-cog", Loc.T("Import.FromMobaXtermInfo")),
             (Loc.T("Import.FromRemmina"), "screen-share", Loc.T("Import.FromRemminaInfo")),
+            (Loc.T("Import.FromRdm"), "monitor-cog", Loc.T("Import.FromRdmInfo")),
+            (Loc.T("Import.FromList"), "table", Loc.T("Import.FromListInfo")),
             (Loc.T("Import.FromFile"), "file-down", Loc.T("Import.FromFileInfo"))
         ]);
         switch (choice)
@@ -685,9 +695,7 @@ public sealed class EntryActions(MainWindowViewModel owner)
                 else owner.ShowToast(Loc.T("Import.NoSshConfig"), true);
                 break;
             case 1:
-                var sessions = PuttySessions.Read();
-                if (sessions.Count == 0) owner.ShowToast(Loc.T("Import.NoPutty"), true);
-                else await ShowForeign(ForeignImporters.ReadPutty(sessions), "PuTTY");
+                await ImportPuttyAsync();
                 break;
             case 2:
                 if (ToolSessions.WinScpRegistry() is { } reg && reg.Sessions.Count > 0) await ShowForeign(ForeignImporters.ReadWinScp(reg.Sessions, reg.MasterPassword), "WinSCP");
@@ -712,9 +720,22 @@ public sealed class EntryActions(MainWindowViewModel owner)
 
                 break;
             case 5:
+                await PickForeignAsync("Remote Desktop Manager", ["*.rdm", "*.xml"], ForeignFormat.Rdm);
+                break;
+            case 6:
+                await PickForeignAsync(Loc.T("Import.ListFiles"), ["*.csv", "*.tsv", "*.json", "*.xml", "*.xlsx"], ForeignFormat.List);
+                break;
+            case 7:
                 await ImportAsync(null);
                 break;
         }
+    }
+
+    public async Task ImportPuttyAsync()
+    {
+        var sessions = PuttySessions.Read();
+        if (sessions.Count == 0) owner.ShowToast(Loc.T("Import.NoPutty"), true);
+        else await ShowForeign(ForeignImporters.ReadPutty(sessions), "PuTTY");
     }
 
     private async Task PickForeignAsync(string title, string[] patterns, ForeignFormat format)
@@ -749,6 +770,12 @@ public sealed class EntryActions(MainWindowViewModel owner)
         if (Window is null) return;
         try
         {
+            if (format == ForeignFormat.List)
+            {
+                await ShowForeign(ListImport.Read(path), Path.GetFileName(path));
+                return;
+            }
+
             var text = await File.ReadAllTextAsync(path);
             Func<byte[], byte[]?>? dpapi = OperatingSystem.IsWindows() ? Dpapi.UnprotectUser : null;
             ForeignImport result;
@@ -779,6 +806,9 @@ public sealed class EntryActions(MainWindowViewModel owner)
                     }
 
                     break;
+                case ForeignFormat.Rdm:
+                    result = ForeignImporters.ReadRdm(text);
+                    break;
                 case ForeignFormat.RdcMan:
                     result = ForeignImporters.ReadRdcMan(text, dpapi);
                     break;
@@ -805,9 +835,44 @@ public sealed class EntryActions(MainWindowViewModel owner)
 
             await ShowForeign(result, Path.GetFileName(path));
         }
-        catch (Exception ex) when (ex is IOException or System.Xml.XmlException or InvalidDataException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or System.Xml.XmlException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             await Dialog.InfoAsync(Window, Loc.T("Import.Title"), Loc.F("Import.Failed", ex.Message), "circle-alert");
+        }
+    }
+
+    /// <summary>Exports the selection (or everything) as a flat list: CSV, JSON, XML, XLSX or a printable HTML page. Never with passwords.</summary>
+    public async Task ExportListAsync(IReadOnlyList<Guid> selected)
+    {
+        if (Window is null) return;
+        var formats = new[] { (ListFormat.Csv, "csv", "file-spreadsheet"), (ListFormat.Xlsx, "xlsx", "sheet"), (ListFormat.Json, "json", "file-json"),
+            (ListFormat.Xml, "xml", "file-code"), (ListFormat.Html, "html", "file-text") };
+        var choice = await Dialog.PickAsync(Window, Loc.T("Export.List"), "",
+            formats.Select(f => (Loc.T("Export.List." + f.Item1), f.Item3, (string?)("*." + f.Item2))).ToList());
+        if (choice is not { } i) return;
+        var (format, ext, _) = formats[i];
+        var file = await Window.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = Loc.T("Export.List"),
+            SuggestedFileName = $"{Ws.Info?.Name ?? "Nexode"}-{DateTime.Now:yyyy-MM-dd}.{ext}",
+            DefaultExtension = ext,
+            FileTypeChoices = [new FilePickerFileType(ext.ToUpperInvariant()) { Patterns = ["*." + ext] }]
+        });
+        if (file?.TryGetLocalPath() is not { } path) return;
+        var tree = Ws.Tree;
+        var entries = selected.Count == 0
+            ? tree.Roots.SelectMany(r => new[] { r }.Concat(tree.Descendants(r.Id)))
+            : selected.Select(id => tree.Get(id)).OfType<Entry>().SelectMany(r => new[] { r }.Concat(tree.Descendants(r.Id))).DistinctBy(e => e.Id);
+        var list = entries.Where(e => e.DeletedUtc is null && e.Kind != EntryKind.Folder).ToList();
+        try
+        {
+            var rows = ListExport.Rows(tree, list, id => id is null ? null : Ws.EnvironmentList.FirstOrDefault(x => x.Id == id) is { } env ? Envs.Name(env) : null);
+            await File.WriteAllBytesAsync(path, ListExport.Write(format, rows, Ws.Info?.Name ?? "Nexode"));
+            owner.ShowToast(Loc.F("Export.ListDone", list.Count, Path.GetFileName(path)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            owner.ShowToast(ex.Message, true);
         }
     }
 

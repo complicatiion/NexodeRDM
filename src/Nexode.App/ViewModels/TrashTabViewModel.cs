@@ -21,6 +21,7 @@ public sealed partial class TrashTabViewModel : TabViewModel
     }
 
     public override string Key => "trash";
+    public override bool RefreshWhenHidden => false;
     public override TabViewModel Recreate() => new TrashTabViewModel();
 
     public ObservableCollection<TrashItem> Items { get; } = [];

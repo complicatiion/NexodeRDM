@@ -39,6 +39,7 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             AppReset.RunPending();
+            CrashGuard.InstallUi();
             var settings = AppSettings.Load(AppPaths.SettingsFile);
             AppHost.Settings = settings;
             InitUi(this, settings);
@@ -180,16 +181,7 @@ public partial class App : Application
         LiveStatus.Start();
         Features.Changed += LiveStatus.Start;
         AppHost.Workspace.SourceChanged += LiveStatus.Reset;
-        if (s.UpdateCheck)
-        {
-            _ = Task.Run(async () =>
-            {
-                if (await UpdateCheck.RunAsync() is { } release)
-                {
-                    Dispatcher.UIThread.Post(() => AppHost.Windows.Toast(Loc.F("Update.Available", release.Version)));
-                }
-            });
-        }
+        UpdateScheduler.Start();
     }
 
     /// <summary>Arguments of this start or of a second start: .nexode files, --new-window.</summary>

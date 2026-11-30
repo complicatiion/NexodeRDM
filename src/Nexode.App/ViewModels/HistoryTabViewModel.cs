@@ -28,6 +28,7 @@ public sealed partial class HistoryTabViewModel : TabViewModel
 
     public Guid? EntryId { get; }
     public override string Key => EntryId is { } id ? "history:" + id : "history";
+    public override bool RefreshWhenHidden => false;
     public override TabViewModel Recreate() => new HistoryTabViewModel(EntryId);
     public ObservableCollection<HistoryRow> Rows { get; } = [];
     public bool IsEmpty => Rows.Count == 0;

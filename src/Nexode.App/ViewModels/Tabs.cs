@@ -64,6 +64,12 @@ public abstract partial class TabViewModel : ObservableObject
     /// <summary>False when the tab should close itself (e.g. its entry was deleted).</summary>
     public virtual bool IsValid => true;
 
+    /// <summary>
+    /// False for pages with a fixed tab title (home, dashboard, settings, lists): while hidden they skip data refreshes
+    /// and catch up when they are selected – with many tabs a change no longer recomputes every page.
+    /// </summary>
+    public virtual bool RefreshWhenHidden => true;
+
     /// <summary>The tab was closed for good (disconnect sessions, unsubscribe events).</summary>
     public virtual void OnClosed()
     {
@@ -238,7 +244,7 @@ public sealed partial class TabsViewModel : ObservableObject
                 continue;
             }
 
-            t.Refresh();
+            if (t.RefreshWhenHidden || t == Selected) t.Refresh();
         }
 
         if (Items.Count == 0) OpenStart();

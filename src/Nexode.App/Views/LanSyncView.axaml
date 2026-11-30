@@ -95,7 +95,7 @@
           </ItemsControl>
           <ctl:SettingRow Label="{DynamicResource S.LanSync.Manual}" Icon="network" Info="{DynamicResource S.LanSync.ManualInfo}">
             <StackPanel Orientation="Horizontal" Spacing="6">
-              <TextBox Text="{Binding ManualAddress}" Classes="w220 mono" Watermark="192.0.2.20:47810" />
+              <TextBox Text="{Binding ManualAddress}" Classes="w220 mono" PlaceholderText="192.0.2.20:47810" />
               <Button Command="{Binding SyncManualCommand}" IsEnabled="{Binding IsIdle}">
                 <ctl:IconLabel Icon="refresh-cw" Text="{DynamicResource S.LanSync.SyncNow}" />
               </Button>

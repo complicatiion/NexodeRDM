@@ -40,6 +40,7 @@ public sealed partial class StartTabViewModel : TabViewModel
     }
 
     public override string Key => "start:" + _instance;
+    public override bool RefreshWhenHidden => false;
     public override TabViewModel Recreate() => new StartTabViewModel();
 
     /// <summary>True until the user typed something – such a tab is replaced when an entry opens.</summary>
@@ -54,8 +55,12 @@ public sealed partial class StartTabViewModel : TabViewModel
     public IReadOnlyList<KindTile> NewKinds { get; private set; } = [];
 
     private static IReadOnlyList<KindTile> BuildKinds() =>
-        new[] { EntryKind.Rdp, EntryKind.Ssh, EntryKind.Sftp, EntryKind.Ftp, EntryKind.Vnc, EntryKind.Telnet, EntryKind.Web, EntryKind.PowerShell, EntryKind.Folder }
-            .Where(Features.KindEnabled).Take(8).Select(k => new KindTile(k, EntryKinds.Icon(k), Loc.Kind(k))).ToList();
+        new[]
+            {
+                EntryKind.Rdp, EntryKind.Ssh, EntryKind.Sftp, EntryKind.Ftp, EntryKind.Vnc, EntryKind.Telnet, EntryKind.Web, EntryKind.PowerShell,
+                EntryKind.Scp, EntryKind.WebDav, EntryKind.Database, EntryKind.Note, EntryKind.Folder
+            }
+            .Where(Features.KindEnabled).Take(12).Select(k => new KindTile(k, EntryKinds.Icon(k), Loc.Kind(k))).ToList();
 
     public bool HasQuery => !string.IsNullOrWhiteSpace(Query);
     public bool HasResults => Results.Count > 0;
@@ -169,6 +174,9 @@ public sealed partial class StartTabViewModel : TabViewModel
 
     [RelayCommand]
     private void OpenTile(EntryTile tile) => Owner?.Actions.Open(tile.Entry);
+
+    [RelayCommand]
+    private Task EditTile(EntryTile tile) => Owner?.Actions.EditAsync(tile.Entry) ?? Task.CompletedTask;
 
     [RelayCommand]
     private void OpenInBrowser(EntryTile tile) => Owner?.Actions.OpenInBrowser(tile.Entry);

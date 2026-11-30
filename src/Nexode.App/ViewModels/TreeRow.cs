@@ -51,7 +51,18 @@ public sealed partial class TreeRow : ObservableObject
             EnvBrush = Envs.Brush(env.Id);
             EnvBackground = Envs.Background(env.Id);
         }
+
+        _signature = string.Join('\u001f', Depth, HasChildren, IsExpanded, IsMatch, Icon, Name, Detail, CountText, IsFavorite, NeedsReview, EnvText,
+            BrushKey(IconBrush), BrushKey(StripeBrush), BrushKey(EnvBrush), IsFeatureOff, IsCompact, PathHint, Tooltip);
     }
+
+    // Everything the row shows: two rows with the same entry and signature look the same, so the old one is kept.
+    private readonly string _signature;
+
+    private static string BrushKey(IBrush? b) => b is ISolidColorBrush s ? s.Color.ToString() : b is null ? "" : b.GetHashCode().ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Same entry object and same display: the realized row can stay. Rows that fade in are always new.</summary>
+    public static bool Same(TreeRow a, TreeRow b) => ReferenceEquals(a.Entry, b.Entry) && !b.Appear && !a.Leaving && a._signature == b._signature;
 
     public Entry Entry { get; }
     public Effective Effective { get; }

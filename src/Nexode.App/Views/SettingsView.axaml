@@ -22,11 +22,59 @@
     </Grid>
     <TabControl Classes="pills" SelectedIndex="{Binding PageIndex}">
 
+      <!-- ===================================================== Quick settings -->
+      <TabItem>
+        <TabItem.Header><ctl:IconLabel Icon="zap" Text="{DynamicResource S.Settings.Quick}" /></TabItem.Header>
+        <ScrollViewer>
+          <ctl:SettingsPage>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.Quick}" />
+                <ctl:SettingRow Label="{DynamicResource S.Settings.Language}" Icon="languages">
+                  <ComboBox ItemsSource="{Binding Languages}" SelectedIndex="{Binding LanguageIndex}" ItemTemplate="{StaticResource OptionTemplate}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Settings.Theme}" Icon="sun-moon">
+                  <ComboBox ItemsSource="{Binding ThemeNames}" SelectedIndex="{Binding ThemeIndex}" ItemTemplate="{StaticResource OptionTemplate}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Start.Page}" Icon="house">
+                  <ComboBox ItemsSource="{Binding StartPages}" SelectedIndex="{Binding StartPageIndex}" ItemTemplate="{StaticResource OptionTemplate}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Start.Autostart}" Icon="power" IsVisible="{Binding CanAutostart}">
+                  <ToggleSwitch IsChecked="{Binding Autostart}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Tray.Icon}" Icon="pin">
+                  <ToggleSwitch IsChecked="{Binding TrayIcon}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Tray.CloseToTray}" Icon="minimize" IsEnabled="{Binding TrayIcon}">
+                  <ToggleSwitch IsChecked="{Binding CloseToTray}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Settings.ShowHints}" Icon="info">
+                  <ToggleSwitch IsChecked="{Binding ShowHints}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Settings.Transparency}" Icon="layers-2" IsVisible="{Binding TransparencySupported}">
+                  <ToggleSwitch IsChecked="{Binding Transparency}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Update.Auto}" Icon="cloud-download">
+                  <ToggleSwitch IsChecked="{Binding UpdateCheck}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Settings.Compact}" Icon="list">
+                  <ToggleSwitch IsChecked="{Binding Compact}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Settings.ConfirmConnect}" Icon="plug-zap">
+                  <ToggleSwitch IsChecked="{Binding ConfirmProduction}" />
+                </ctl:SettingRow>
+                <ctl:Hint Text="{DynamicResource S.Settings.QuickHint}" />
+              </StackPanel>
+            </Border>
+          </ctl:SettingsPage>
+        </ScrollViewer>
+      </TabItem>
+
       <!-- ===================================================== Appearance -->
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="palette" Text="{DynamicResource S.Settings.Appearance}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel>
                 <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.ThemeCard}" />
@@ -38,6 +86,9 @@
                 </ctl:SettingRow>
                 <ctl:SettingRow Label="{DynamicResource S.Settings.LightVariant}" IsVisible="{Binding HasDarkVariant}">
                   <ComboBox ItemsSource="{Binding LightVariants}" SelectedIndex="{Binding LightVariantIndex}" ItemTemplate="{StaticResource OptionTemplate}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Settings.Transparency}" Icon="layers-2" Info="{Binding TransparencyInfo}" IsVisible="{Binding TransparencySupported}">
+                  <ToggleSwitch IsChecked="{Binding Transparency}" />
                 </ctl:SettingRow>
                 <ctl:SettingRow Label="{DynamicResource S.Settings.AutoSource}" IsVisible="{Binding IsAuto}">
                   <ComboBox ItemsSource="{Binding AutoSources}" SelectedIndex="{Binding AutoSourceIndex}" ItemTemplate="{StaticResource OptionTemplate}" />
@@ -131,6 +182,27 @@
 
             <Border Classes="card">
               <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.Sidebar}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="ghost small" Command="{Binding RailResetCommand}">
+                    <ctl:IconLabel Icon="rotate-ccw" Text="{DynamicResource S.Home.Reset}" />
+                  </Button>
+                </Grid>
+                <ItemsControl ItemsSource="{Binding RailOptions}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:LayoutItem">
+                      <ctl:SettingRow Label="{Binding Title}" Icon="{Binding Icon}">
+                        <ToggleSwitch IsChecked="{Binding IsShown}" />
+                      </ctl:SettingRow>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <ctl:Hint Text="{DynamicResource S.Settings.SidebarHint}" />
+              </StackPanel>
+            </Border>
+
+            <Border Classes="card">
+              <StackPanel>
                 <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.Display}" />
                 <ctl:SettingRow Label="{DynamicResource S.Settings.Scale}" Icon="scaling" Info="{DynamicResource S.Settings.ScaleInfo}">
                   <ComboBox ItemsSource="{Binding ScaleOptions}" SelectedIndex="{Binding ScaleIndex}" ItemTemplate="{StaticResource OptionTemplate}" />
@@ -179,7 +251,7 @@
                 <ctl:Hint Text="{DynamicResource S.Settings.AnimationsHint}" />
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -187,7 +259,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="mouse-pointer-click" Text="{DynamicResource S.Settings.Behavior}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel>
                 <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.TreeAndTabs}" />
@@ -266,7 +338,7 @@
                 </ItemsControl>
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -274,7 +346,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="rocket" Text="{DynamicResource S.Settings.Startup}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel>
                 <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.Startup}" />
@@ -304,29 +376,7 @@
                 </ctl:SettingRow>
               </StackPanel>
             </Border>
-            <Border Classes="card">
-              <StackPanel>
-                <TextBlock Classes="cardtitle" Text="{DynamicResource S.Update.Title}" />
-                <ctl:SettingRow Label="{DynamicResource S.Update.Auto}" Icon="cloud-download" Info="{DynamicResource S.Update.AutoInfo}">
-                  <ToggleSwitch IsChecked="{Binding UpdateCheck}" />
-                </ctl:SettingRow>
-                <ctl:SettingRow Label="{DynamicResource S.Update.Now}" Icon="refresh-cw">
-                  <StackPanel Spacing="6" Width="220">
-                    <Button Classes="w220" Command="{Binding CheckUpdatesNowCommand}">
-                      <ctl:IconLabel Icon="refresh-cw" Text="{DynamicResource S.Update.CheckButton}" />
-                    </Button>
-                    <Button Classes="w220 primary" Command="{Binding OpenReleaseCommand}" IsVisible="{Binding UpdateAvailable}">
-                      <ctl:IconLabel Icon="external-link" Text="{DynamicResource S.Update.Open}" />
-                    </Button>
-                  </StackPanel>
-                </ctl:SettingRow>
-                <Border Classes="notice" IsVisible="{Binding HasUpdateText}" Margin="0,4,0,0">
-                  <TextBlock Text="{Binding UpdateText}" TextWrapping="Wrap" />
-                </Border>
-                <ctl:Hint Text="{DynamicResource S.Update.Hint}" />
-              </StackPanel>
-            </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -334,7 +384,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="house" Text="{DynamicResource S.Settings.Home}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="6">
                 <Grid ColumnDefinitions="*,Auto">
@@ -373,7 +423,7 @@
                 </ctl:SettingRow>
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -381,7 +431,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="toggle-right" Text="{DynamicResource S.Settings.Features}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="10">
                 <Grid ColumnDefinitions="*,Auto">
@@ -431,7 +481,7 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -439,7 +489,7 @@
       <TabItem IsVisible="{Binding ShowDashboardPage}">
         <TabItem.Header><ctl:IconLabel Icon="layout-dashboard" Text="{DynamicResource S.Tab.Dashboard}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="6">
                 <TextBlock Classes="cardtitle" Text="{DynamicResource S.Dash.Cards}" />
@@ -493,7 +543,7 @@
                 <ctl:Hint Text="{DynamicResource S.Status.Hint}" />
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -501,7 +551,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="shield" Text="{DynamicResource S.Settings.Security}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
@@ -636,15 +686,15 @@
                 <ctl:Hint Text="{DynamicResource S.Hosts.Hint}" />
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
-      <!-- ===================================================== Data -->
+      <!-- ===================================================== Data sources -->
       <TabItem>
-        <TabItem.Header><ctl:IconLabel Icon="database" Text="{DynamicResource S.Settings.Data}" /></TabItem.Header>
+        <TabItem.Header><ctl:IconLabel Icon="database-zap" Text="{DynamicResource S.Settings.Sources}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <!-- Active data source overview -->
             <Border Classes="card">
               <StackPanel Spacing="10">
@@ -726,6 +776,51 @@
               </StackPanel>
             </Border>
 
+            <!-- Maintenance of the active data source -->
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="cardtitle" Text="{DynamicResource S.Source.Maintenance}" />
+                <TextBlock Text="{DynamicResource S.Source.MaintenanceInfo}" Classes="muted" TextWrapping="Wrap" />
+                <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+                  <Button Classes="w220" Command="{Binding RevealSourceCommand}"><ctl:IconLabel Icon="folder-open" Text="{DynamicResource S.Source.Reveal}" /></Button>
+                  <Button Classes="w220" Command="{Binding CompactSourceCommand}"><ctl:IconLabel Icon="archive" Text="{DynamicResource S.Source.Compact}" /></Button>
+                  <Button Classes="w220 primary" Command="{Binding CheckIntegrityCommand}"><ctl:IconLabel Icon="shield-check" Text="{DynamicResource S.Source.Integrity}" /></Button>
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- Import / export -->
+            <Border Classes="card">
+              <StackPanel Spacing="10">
+                <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.Transfer}" />
+                <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
+                  <DropDownButton Classes="w220">
+                    <DropDownButton.Content><ctl:IconLabel Icon="file-up" Text="{DynamicResource S.Tip.Export}" /></DropDownButton.Content>
+                    <DropDownButton.Flyout>
+                      <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuItem Header="{DynamicResource S.Settings.ExportConnections}" Command="{Binding ExportConnectionsCommand}"><MenuItem.Icon><ctl:LineIcon Icon="file-up" /></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="{DynamicResource S.Export.List}" Command="{Binding ExportListCommand}"><MenuItem.Icon><ctl:LineIcon Icon="sheet" /></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="{DynamicResource S.Settings.ExportSettings}" Command="{Binding ExportSettingsCommand}"><MenuItem.Icon><ctl:LineIcon Icon="settings" /></MenuItem.Icon></MenuItem>
+                        <MenuItem Header="{DynamicResource S.Settings.ExportTheme}" Command="{Binding ExportThemeCommand}"><MenuItem.Icon><ctl:LineIcon Icon="palette" /></MenuItem.Icon></MenuItem>
+                      </MenuFlyout>
+                    </DropDownButton.Flyout>
+                  </DropDownButton>
+                  <Button Classes="w220" Command="{Binding ImportForeignCommand}"><ctl:IconLabel Icon="arrow-right-left" Text="{DynamicResource S.Import.Foreign}" /></Button>
+                  <Button Classes="w220 primary" Command="{Binding ImportFileCommand}"><ctl:IconLabel Icon="file-down" Text="{DynamicResource S.Menu.Import}" /></Button>
+                </WrapPanel>
+                <ctl:Hint Text="{DynamicResource S.Settings.TransferHint}" />
+              </StackPanel>
+            </Border>
+
+          </ctl:SettingsPage>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ===================================================== Data -->
+      <TabItem>
+        <TabItem.Header><ctl:IconLabel Icon="hard-drive" Text="{DynamicResource S.Settings.Data}" /></TabItem.Header>
+        <ScrollViewer>
+          <ctl:SettingsPage>
             <!-- Backups -->
             <Border Classes="card">
               <StackPanel Spacing="8">
@@ -774,28 +869,6 @@
               </StackPanel>
             </Border>
 
-            <!-- Import / export -->
-            <Border Classes="card">
-              <StackPanel Spacing="10">
-                <TextBlock Classes="cardtitle" Text="{DynamicResource S.Settings.Transfer}" />
-                <WrapPanel ItemSpacing="8" LineSpacing="8" HorizontalAlignment="Right">
-                  <DropDownButton Classes="w220">
-                    <DropDownButton.Content><ctl:IconLabel Icon="file-up" Text="{DynamicResource S.Tip.Export}" /></DropDownButton.Content>
-                    <DropDownButton.Flyout>
-                      <MenuFlyout Placement="BottomEdgeAlignedRight">
-                        <MenuItem Header="{DynamicResource S.Settings.ExportConnections}" Command="{Binding ExportConnectionsCommand}"><MenuItem.Icon><ctl:LineIcon Icon="file-up" /></MenuItem.Icon></MenuItem>
-                        <MenuItem Header="{DynamicResource S.Settings.ExportSettings}" Command="{Binding ExportSettingsCommand}"><MenuItem.Icon><ctl:LineIcon Icon="settings" /></MenuItem.Icon></MenuItem>
-                        <MenuItem Header="{DynamicResource S.Settings.ExportTheme}" Command="{Binding ExportThemeCommand}"><MenuItem.Icon><ctl:LineIcon Icon="palette" /></MenuItem.Icon></MenuItem>
-                      </MenuFlyout>
-                    </DropDownButton.Flyout>
-                  </DropDownButton>
-                  <Button Classes="w220" Command="{Binding ImportForeignCommand}"><ctl:IconLabel Icon="arrow-right-left" Text="{DynamicResource S.Import.Foreign}" /></Button>
-                  <Button Classes="w220 primary" Command="{Binding ImportFileCommand}"><ctl:IconLabel Icon="file-down" Text="{DynamicResource S.Menu.Import}" /></Button>
-                </WrapPanel>
-                <ctl:Hint Text="{DynamicResource S.Settings.TransferHint}" />
-              </StackPanel>
-            </Border>
-
             <!-- Connection history -->
             <Border Classes="card">
               <StackPanel>
@@ -827,7 +900,7 @@
                 </ctl:SettingRow>
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -835,7 +908,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="tags" Text="{DynamicResource S.Settings.Categories}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto">
@@ -880,7 +953,7 @@
                 <ctl:Hint Text="{DynamicResource S.Settings.CategoriesHint}" />
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -888,7 +961,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="flag" Text="{DynamicResource S.Settings.Environments}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto">
@@ -943,7 +1016,7 @@
                 <ctl:Hint Text="{DynamicResource S.Settings.EnvironmentsHint}" />
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -951,7 +1024,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="layers" Text="{DynamicResource S.Rail.Profiles}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="12">
                 <Grid ColumnDefinitions="*,Auto">
@@ -1033,7 +1106,7 @@
                 <ctl:Hint Text="{DynamicResource S.Template.Hint}" />
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -1041,7 +1114,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="link" Text="{DynamicResource S.Settings.Integration}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel>
                 <Grid ColumnDefinitions="*,Auto">
@@ -1135,7 +1208,7 @@
                 </ctl:SettingRow>
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 
@@ -1143,7 +1216,7 @@
       <TabItem>
         <TabItem.Header><ctl:IconLabel Icon="stethoscope" Text="{DynamicResource S.Settings.Diagnostics}" /></TabItem.Header>
         <ScrollViewer>
-          <StackPanel Classes="settingspage">
+          <ctl:SettingsPage>
             <Border Classes="card">
               <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
@@ -1190,7 +1263,117 @@
                 <ctl:Hint Text="{DynamicResource S.Diag.LogHint}" />
               </StackPanel>
             </Border>
-          </StackPanel>
+          </ctl:SettingsPage>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ===================================================== Screenshots and recordings -->
+      <TabItem>
+        <TabItem.Header><ctl:IconLabel Icon="camera" Text="{DynamicResource S.Capture.Page}" /></TabItem.Header>
+        <ScrollViewer>
+          <ctl:SettingsPage>
+            <ctl:InfoCard Icon="info" FollowHints="False" Dismissible="False" Text="{DynamicResource S.Capture.Off}" Wanted="{Binding !CaptureEnabled}" IsVisible="{Binding !CaptureEnabled}" />
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="cardtitle" Text="{DynamicResource S.Capture.Screenshots}" VerticalAlignment="Center" />
+                  <Button Grid.Column="1" Classes="w220" Command="{Binding OpenGalleryCommand}">
+                    <ctl:IconLabel Icon="images" Text="{DynamicResource S.Media.Title}" />
+                  </Button>
+                </Grid>
+                <ctl:SettingRow Label="{DynamicResource S.Capture.Folder}" Icon="folder">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctl:PathPill Text="{Binding ScreenshotFolderText}" MaxWidth="320" />
+                    <Button Classes="icon" Command="{Binding ChooseCaptureFolderCommand}" CommandParameter="shot" ToolTip.Tip="{DynamicResource S.Capture.ChooseFolder}"><ctl:LineIcon Icon="folder-input" Size="16" /></Button>
+                    <Button Classes="icon" Command="{Binding OpenCaptureFolderCommand}" CommandParameter="shot" ToolTip.Tip="{DynamicResource S.Capture.OpenFolder}"><ctl:LineIcon Icon="folder-open" Size="16" /></Button>
+                    <Button Classes="icon" Command="{Binding ResetCaptureFolderCommand}" CommandParameter="shot" ToolTip.Tip="{DynamicResource S.Capture.DefaultFolder}"><ctl:LineIcon Icon="rotate-ccw" Size="16" /></Button>
+                  </StackPanel>
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Capture.ContentOnly}" Icon="scan" Info="{DynamicResource S.Capture.ContentOnlyInfo}">
+                  <ToggleSwitch IsChecked="{Binding ScreenshotContentOnly}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Capture.OpenAfter}" Icon="image">
+                  <ToggleSwitch IsChecked="{Binding ScreenshotOpen}" />
+                </ctl:SettingRow>
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="cardtitle" Text="{DynamicResource S.Capture.Recordings}" />
+                <ctl:InfoCard Icon="info" FollowHints="False" Dismissible="False" Text="{DynamicResource S.Capture.WindowsOnly}" Wanted="{Binding !CanRecord}" IsVisible="{Binding !CanRecord}" />
+                <ctl:SettingRow Label="{DynamicResource S.Capture.Folder}" Icon="folder">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ctl:PathPill Text="{Binding RecordingFolderText}" MaxWidth="320" />
+                    <Button Classes="icon" Command="{Binding ChooseCaptureFolderCommand}" CommandParameter="video" ToolTip.Tip="{DynamicResource S.Capture.ChooseFolder}"><ctl:LineIcon Icon="folder-input" Size="16" /></Button>
+                    <Button Classes="icon" Command="{Binding OpenCaptureFolderCommand}" CommandParameter="video" ToolTip.Tip="{DynamicResource S.Capture.OpenFolder}"><ctl:LineIcon Icon="folder-open" Size="16" /></Button>
+                    <Button Classes="icon" Command="{Binding ResetCaptureFolderCommand}" CommandParameter="video" ToolTip.Tip="{DynamicResource S.Capture.DefaultFolder}"><ctl:LineIcon Icon="rotate-ccw" Size="16" /></Button>
+                  </StackPanel>
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Capture.Resolution}" Icon="monitor-up" IsEnabled="{Binding CanRecord}">
+                  <ComboBox ItemsSource="{Binding RecordingHeightNames}" SelectedIndex="{Binding RecordingHeightIndex}" Width="220" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Capture.FrameRate}" Icon="gauge" IsEnabled="{Binding CanRecord}">
+                  <ComboBox ItemsSource="{Binding RecordingRateNames}" SelectedIndex="{Binding RecordingFpsIndex}" Width="220" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Capture.Cursor}" Icon="mouse-pointer-2" IsEnabled="{Binding CanRecord}">
+                  <ToggleSwitch IsChecked="{Binding RecordingCursor}" />
+                </ctl:SettingRow>
+                <ctl:Hint Text="{DynamicResource S.Capture.Privacy}" />
+              </StackPanel>
+            </Border>
+          </ctl:SettingsPage>
+        </ScrollViewer>
+      </TabItem>
+
+      <!-- ===================================================== Updates -->
+      <TabItem>
+        <TabItem.Header><ctl:IconLabel Icon="cloud-download" Text="{DynamicResource S.Update.Page}" /></TabItem.Header>
+        <ScrollViewer>
+          <ctl:SettingsPage>
+            <Border Classes="card">
+              <StackPanel>
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock Classes="cardtitle" Text="{DynamicResource S.Update.Title}" VerticalAlignment="Center" />
+                  <Border Grid.Column="1" Classes="pill headpill" Classes.success="{Binding UpdateCheck}" Classes.accent="{Binding UpdateAvailable}">
+                    <TextBlock Text="{Binding UpdateStatusText}" />
+                  </Border>
+                </Grid>
+                <ctl:SettingRow Label="{DynamicResource S.Update.Auto}" Icon="cloud-download" Info="{DynamicResource S.Update.AutoInfo}">
+                  <ToggleSwitch IsChecked="{Binding UpdateCheck}" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Update.Interval}" Icon="calendar-clock" IsEnabled="{Binding UpdateCheck}">
+                  <ComboBox ItemsSource="{Binding UpdateIntervals}" SelectedIndex="{Binding UpdateIntervalIndex}" ItemTemplate="{StaticResource OptionTemplate}" />
+                </ctl:SettingRow>
+                <ctl:Hint Text="{DynamicResource S.Update.Hint}" />
+              </StackPanel>
+            </Border>
+            <Border Classes="card">
+              <StackPanel>
+                <TextBlock Classes="cardtitle" Text="{DynamicResource S.Update.Manual}" />
+                <ctl:SettingRow Label="{Binding CurrentVersionText}" Icon="info">
+                  <TextBlock Text="{Binding LastUpdateCheckText}" Classes="muted small" VerticalAlignment="Center" />
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Update.Now}" Icon="refresh-cw" Info="{DynamicResource S.Update.NowInfo}">
+                  <Button Classes="w220" Command="{Binding CheckUpdatesNowCommand}">
+                    <ctl:IconLabel Icon="refresh-cw" Text="{DynamicResource S.Update.CheckButton}" />
+                  </Button>
+                </ctl:SettingRow>
+                <ctl:SettingRow Label="{DynamicResource S.Update.Releases}" Icon="git-branch">
+                  <Button Classes="w220" Command="{Binding OpenReleasesPageCommand}">
+                    <ctl:IconLabel Icon="external-link" Text="{DynamicResource S.Update.ReleasesButton}" />
+                  </Button>
+                </ctl:SettingRow>
+                <Border Classes="notice" IsVisible="{Binding HasUpdateText}" Margin="0,4,0,0">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding UpdateText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="w220 primary" Command="{Binding OpenReleaseCommand}" IsVisible="{Binding UpdateAvailable}" Margin="12,0,0,0">
+                      <ctl:IconLabel Icon="external-link" Text="{DynamicResource S.Update.Open}" />
+                    </Button>
+                  </Grid>
+                </Border>
+              </StackPanel>
+            </Border>
+          </ctl:SettingsPage>
         </ScrollViewer>
       </TabItem>
 

@@ -119,16 +119,24 @@
               <ItemsControl ItemsSource="{Binding Recent}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate DataType="vm:EntryTile">
-                    <Button Classes="ghost" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Padding="10,7"
-                            Command="{Binding $parent[UserControl].((vm:StartTabViewModel)DataContext).OpenTileCommand}" CommandParameter="{Binding}">
-                      <Grid ColumnDefinitions="Auto,*">
-                        <ctl:LineIcon Icon="{Binding Icon}" Size="16" Margin="0,0,12,0" Foreground="{DynamicResource B.TextSecondary}" />
-                        <StackPanel Grid.Column="1">
+                    <Border Classes="recentrow" Padding="10,6" CornerRadius="8" Background="Transparent" DoubleTapped="RecentDoubleTapped"
+                            ContextRequested="RecentContext" ToolTip.Tip="{DynamicResource S.Start.RecentTip}" ToolTip.ShowDelay="900">
+                      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                        <ctl:LineIcon Icon="{Binding Icon}" Size="16" Margin="0,0,12,0" Foreground="{DynamicResource B.TextSecondary}" Tint="{Binding IconBrush}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
                           <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                           <TextBlock Text="{Binding Detail}" Classes="muted small" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
+                        <Button Grid.Column="2" Classes="icon" Width="30" Height="30" Margin="4,0,0,0" ToolTip.Tip="{DynamicResource S.Menu.Edit}"
+                                Command="{Binding $parent[UserControl].((vm:StartTabViewModel)DataContext).EditTileCommand}" CommandParameter="{Binding}">
+                          <ctl:LineIcon Icon="pencil" Size="15" />
+                        </Button>
+                        <Button Grid.Column="3" Classes="icon accenticon" Width="30" Height="30" ToolTip.Tip="{DynamicResource S.Start.Connect}"
+                                Command="{Binding $parent[UserControl].((vm:StartTabViewModel)DataContext).OpenTileCommand}" CommandParameter="{Binding}">
+                          <ctl:LineIcon Icon="plug-zap" Size="16" />
+                        </Button>
                       </Grid>
-                    </Button>
+                    </Border>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>

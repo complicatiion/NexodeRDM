@@ -374,15 +374,15 @@ public sealed partial class EntryEditorViewModel : ObservableObject
     public bool HasColor => ColorHue is not null;
     public bool NoColor => ColorHue is null && !RandomColor;
 
-    /// <summary>Custom color from the color picker: only its hue is stored (lightness follows the theme).</summary>
+    /// <summary>Custom color from the color picker: stored as exact color.</summary>
     public Avalonia.Media.Color CustomColor
     {
         get => ThemeService.ToColor(FolderColors.ToRgb(ColorHue ?? AppHost.Theme.AccentHue, AppHost.Theme.IsDark));
         set
         {
-            var hue = Math.Round(Core.Theming.Oklch.FromRgb(new Core.Theming.Rgb(value.R / 255d, value.G / 255d, value.B / 255d)).H, 1);
-            if (ColorHue is { } h && Math.Abs(h - hue) < 0.5) return;
-            ColorHue = hue;
+            var fixedColor = FolderColors.Fixed(new Core.Theming.Rgb(value.R / 255d, value.G / 255d, value.B / 255d));
+            if (ColorHue == fixedColor) return;
+            ColorHue = fixedColor;
         }
     }
     public bool IsFileTransfer => EntryKinds.IsFileTransfer(K);
