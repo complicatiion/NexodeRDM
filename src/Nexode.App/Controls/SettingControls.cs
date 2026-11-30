@@ -14,7 +14,7 @@ public sealed partial class UiState : ObservableObject
     public static UiState Instance { get; } = new();
 
     [ObservableProperty]
-    private bool _showHints = true;
+    private bool _showHints;
 
     /// <summary>Ids of info cards closed with their X.</summary>
     public HashSet<string> Dismissed { get; } = [];
@@ -54,18 +54,25 @@ public sealed class InfoCard : ContentControl
     public static readonly StyledProperty<bool> FollowHintsProperty = AvaloniaProperty.Register<InfoCard, bool>(nameof(FollowHints), true);
     public static readonly StyledProperty<bool> WantedProperty = AvaloniaProperty.Register<InfoCard, bool>(nameof(Wanted), true);
 
-    public InfoCard()
-    {
-        var weak = new WeakReference<InfoCard>(this);
-        void Handler()
-        {
-            if (weak.TryGetTarget(out var me)) me.UpdateVisibility();
-        }
+    public InfoCard() => UpdateVisibility();
 
-        UiState.Instance.PropertyChanged += (_, _) => Handler();
-        UiState.Instance.DismissedChanged += Handler;
+    // Global events only while shown: cards of closed tabs are not kept alive by UiState.
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        UiState.Instance.PropertyChanged += OnUiState;
+        UiState.Instance.DismissedChanged += UpdateVisibility;
         UpdateVisibility();
     }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        UiState.Instance.PropertyChanged -= OnUiState;
+        UiState.Instance.DismissedChanged -= UpdateVisibility;
+    }
+
+    private void OnUiState(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => UpdateVisibility();
 
     /// <summary>Remembers the X; without an id the card cannot be closed for good.</summary>
     public string? HintId { get => GetValue(HintIdProperty); set => SetValue(HintIdProperty, value); }
@@ -102,6 +109,19 @@ public sealed class InfoCard : ContentControl
         IsVisible = Wanted && (!FollowHints || UiState.Instance.ShowHints) && (HintId is null || !UiState.Instance.Dismissed.Contains(HintId));
 }
 
+/// <summary>
+/// Column of settings cards: takes the full available width up to <see cref="Layoutable.MaxWidth"/> (left aligned), so cards
+/// have the same width on every page and do not shrink when hint lines are hidden.
+/// </summary>
+public sealed class SettingsPage : StackPanel
+{
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var desired = base.MeasureOverride(availableSize);
+        return double.IsFinite(availableSize.Width) ? desired.WithWidth(Math.Max(desired.Width, availableSize.Width)) : desired;
+    }
+}
+
 /// <summary>One settings line: label (optional info tooltip) left, control right-aligned with a fixed width.</summary>
 public sealed class SettingRow : ContentControl
 {
@@ -124,11 +144,22 @@ public sealed class Hint : TemplatedControl
     public string? Text { get => GetValue(TextProperty); set => SetValue(TextProperty, value); }
     public bool Always { get => GetValue(AlwaysProperty); set => SetValue(AlwaysProperty, value); }
 
-    public Hint()
+    public Hint() => UpdateVisibility();
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        UiState.Instance.PropertyChanged += (_, _) => UpdateVisibility();
+        base.OnAttachedToVisualTree(e);
+        UiState.Instance.PropertyChanged += OnUiState;
         UpdateVisibility();
     }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        UiState.Instance.PropertyChanged -= OnUiState;
+    }
+
+    private void OnUiState(object? sender, System.ComponentModel.PropertyChangedEventArgs e) => UpdateVisibility();
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

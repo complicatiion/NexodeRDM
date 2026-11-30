@@ -20,7 +20,6 @@ public static class TrayService
 
     private static TrayIcon? _icon;
     private static Nexode.Platform.WinTrayIcon? _winIcon;
-    private static Window? _menuHost;
 
     /// <summary>True while Nexode quits for real (tray "Quit"): windows must not hide into the tray.</summary>
     public static bool IsQuitting { get; set; }
@@ -173,65 +172,24 @@ public static class TrayService
         return menu;
     }
 
-    private static IEnumerable<Control> ToControls(IEnumerable<TrayItem> items)
-    {
-        foreach (var i in items)
-        {
-            if (i.Text is null)
-            {
-                yield return new Separator();
-                continue;
-            }
+    private static Views.TrayMenuWindow? _menu;
 
-            var item = new MenuItem
-            {
-                Header = i.Text,
-                IsEnabled = i.Enabled,
-                Icon = i.Icon is null ? null : new Nexode.App.Controls.LineIcon { Icon = i.Icon, Size = 15 }
-            };
-            if (i.Children is not null)
-            {
-                foreach (var c in ToControls(i.Children)) item.Items.Add(c);
-            }
-
-            if (i.Click is { } click) item.Click += (_, _) => Avalonia.Threading.Dispatcher.UIThread.Post(click);
-            yield return item;
-        }
-    }
-
-    /// <summary>Windows: the tray menu as an app popup (theme colors, accent selection) at the cursor.</summary>
+    /// <summary>Windows: the tray menu as an own window in the app theme (surface, border, accent hover) at the cursor.</summary>
     private static void ShowThemedMenu(int x, int y)
     {
-        _menuHost?.Close();
-        var host = new Window
-        {
-            WindowDecorations = WindowDecorations.None,
-            ShowInTaskbar = false,
-            Topmost = true,
-            CanResize = false,
-            Width = 1,
-            Height = 1,
-            Background = Avalonia.Media.Brushes.Transparent,
-            TransparencyLevelHint = [WindowTransparencyLevel.Transparent],
-            WindowStartupLocation = WindowStartupLocation.Manual,
-            Position = new PixelPoint(x, y)
-        };
-        _menuHost = host;
-        var menu = new ContextMenu { Placement = PlacementMode.TopEdgeAlignedLeft };
-        foreach (var c in ToControls(BuildItems())) menu.Items.Add(c);
+        _menu?.Close();
+        _winIcon?.Foreground();
+        var menu = new Views.TrayMenuWindow(BuildItems().Select(ToMenu).ToList());
+        _menu = menu;
         menu.Closed += (_, _) =>
         {
-            if (_menuHost == host) _menuHost = null;
-            host.Close();
+            if (_menu == menu) _menu = null;
         };
-        host.Opened += (_, _) =>
-        {
-            _winIcon?.Foreground();
-            host.Activate();
-            menu.Open(host);
-        };
-        host.Show();
+        menu.ShowAt(x, y);
     }
+
+    private static Views.TrayMenuItem ToMenu(TrayItem i) =>
+        new(i.Text, i.Icon, i.Click, i.Enabled, i.Children?.Select(ToMenu).ToList());
 
     private static void Open(Entry entry)
     {

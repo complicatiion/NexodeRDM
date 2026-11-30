@@ -1,7 +1,7 @@
 namespace Nexode.App.Localization;
 
 /// <summary>All UI texts (English, German, French, Spanish). English is the default and the fallback. Greetings: see Greetings.cs.</summary>
-public static class Strings
+public static partial class Strings
 {
     public static readonly IReadOnlyDictionary<string, string> En = new Dictionary<string, string>
     {

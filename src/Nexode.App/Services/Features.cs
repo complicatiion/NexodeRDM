@@ -37,10 +37,14 @@ public static class Features
     public const string Broadcast = "broadcast";
     public const string FtpServer = "ftpserver";
     public const string SysInfo = "sysinfo";
+    public const string PasswordGen = "pwgen";
+    public const string SysAdmin = "sysadmin";
+    public const string Capture = "capture";
 
     // View
     public const string Split = "split";
     public const string Palette = "palette";
+    public const string QuickActions = "quickactions";
 
     // Data
     public const string Team = "team";
@@ -66,9 +70,13 @@ public static class Features
         new(Broadcast, "tools", "radio-tower", true, Requires: Split),
         new(SysInfo, "tools", "cpu", true),
         new(FtpServer, "tools", "server-cog", false),
+        new(PasswordGen, "tools", "key-round", true),
+        new(SysAdmin, "tools", "shield-check", true),
+        new(Capture, "tools", "camera", true),
 
         new(Split, "view", "columns-2", true),
         new(Palette, "view", "command", true),
+        new(QuickActions, "view", "zap", true),
 
         new(Team, "data", "users-round", true),
         new(LanSync, "data", "arrow-left-right", false)

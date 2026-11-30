@@ -384,6 +384,29 @@
     <Setter Property="BorderBrush" Value="{DynamicResource B.Border}" />
   </Style>
 
+  <!-- Tray menu (own window in the app theme) -->
+  <Style Selector="Button.trayitem">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="MinHeight" Value="32" />
+    <Setter Property="Foreground" Value="{DynamicResource B.TextPrimary}" />
+    <!-- Keyboard focus shows as the accent row, not as a white frame -->
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+  </Style>
+  <Style Selector="Button.trayitem:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.trayitem:focus-visible /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource B.AccentMenu}" />
+    <Setter Property="Foreground" Value="{DynamicResource B.TextPrimary}" />
+  </Style>
+  <Style Selector="Button.trayitem:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{DynamicResource B.AccentSoft}" />
+  </Style>
+  <Style Selector="Button.trayitem:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
   <!-- ===================================================== Inputs -->
   <Style Selector="TextBox">
     <Setter Property="CornerRadius" Value="6" />
@@ -497,6 +520,10 @@
     <Setter Property="Background" Value="Transparent" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0" />
+  </Style>
+  <!-- Settings → Appearance → Sidebar can hide rail modes -->
+  <Style Selector="ListBox.rail ListBoxItem" x:DataType="vm:RailItem">
+    <Setter Property="IsVisible" Value="{Binding IsShown}" />
   </Style>
   <Style Selector="ListBox.rail ListBoxItem">
     <Setter Property="Padding" Value="10,8" />
@@ -652,10 +679,11 @@
   </Style>
 
   <!-- ===================================================== Settings building blocks -->
-  <Style Selector="StackPanel.settingspage">
+  <!-- Settings column: always as wide as the window allows up to the maximum, so cards never follow their text width -->
+  <Style Selector="ctl|SettingsPage">
     <Setter Property="Spacing" Value="16" />
     <Setter Property="Margin" Value="0,16,16,30" />
-    <Setter Property="MaxWidth" Value="900" />
+    <Setter Property="MaxWidth" Value="920" />
     <Setter Property="HorizontalAlignment" Value="Left" />
   </Style>
   <Style Selector="TextBlock.cardtitle">
@@ -761,8 +789,9 @@
     </Setter>
   </Style>
   <!-- Status pill in a card's title row (top right): same width and alignment on every card -->
+  <!-- Same width as the w220 buttons and dropdowns below it -->
   <Style Selector="Border.headpill">
-    <Setter Property="MinWidth" Value="140" />
+    <Setter Property="Width" Value="220" />
     <Setter Property="Height" Value="24" />
     <Setter Property="Padding" Value="12,0" />
     <Setter Property="HorizontalAlignment" Value="Right" />
@@ -771,7 +800,7 @@
   <Style Selector="Border.headpill TextBlock">
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
-    <Setter Property="MaxWidth" Value="320" />
+    <Setter Property="MaxWidth" Value="196" />
     <Setter Property="TextTrimming" Value="CharacterEllipsis" />
   </Style>
   <!-- Fixed-width status pill -->
@@ -1094,5 +1123,34 @@
   </Style>
   <Style Selector="Grid.shortcut">
     <Setter Property="Margin" Value="0,1" />
+  </Style>
+  <!-- v0.0.9: quick actions (end something: soft red), recording, recent rows, media tiles, red "Empty trash" -->
+  <Style Selector="Button.icon.quickdanger">
+    <Setter Property="Foreground" Value="{DynamicResource B.DangerText}" />
+    <Setter Property="Background" Value="{DynamicResource B.DangerSoft}" />
+  </Style>
+  <Style Selector="Button.icon.quickdanger:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+  <Style Selector="Button.icon.recording">
+    <Setter Property="Foreground" Value="{DynamicResource B.DangerText}" />
+    <Setter Property="Background" Value="{DynamicResource B.DangerSoft}" />
+  </Style>
+  <Style Selector="Border.recentrow:pointerover">
+    <Setter Property="Background" Value="{DynamicResource B.SurfaceHover}" />
+  </Style>
+  <Style Selector="Border.mediatile:pointerover">
+    <Setter Property="BorderBrush" Value="{DynamicResource B.AccentHover}" />
+  </Style>
+  <Style Selector="Border.mediatile.selected">
+    <Setter Property="BorderBrush" Value="{DynamicResource B.Accent}" />
+    <Setter Property="BorderThickness" Value="2" />
+  </Style>
+  <Style Selector="MenuItem.dangerfill">
+    <Setter Property="Background" Value="{DynamicResource B.DangerSoft}" />
+    <Setter Property="Foreground" Value="{DynamicResource B.DangerText}" />
+  </Style>
+  <Style Selector="MenuItem.dangerfill:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource B.DangerFillHover}" />
   </Style>
 </Styles>

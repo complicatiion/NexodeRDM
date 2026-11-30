@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 using Avalonia.Platform;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
@@ -23,7 +24,12 @@ public sealed class ThemeService
         _timer.Tick += (_, _) => Apply(onlyIfVariantChanged: true);
         if (Application.Current?.PlatformSettings is { } platform)
         {
-            platform.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(() => Apply(onlyIfVariantChanged: true));
+            // Also re-checks the backdrop: Windows reports a change of "Transparency effects" the same way.
+            platform.ColorValuesChanged += (_, _) => Dispatcher.UIThread.Post(() =>
+            {
+                Apply(onlyIfVariantChanged: true);
+                Backdrop.ApplyAll(this);
+            });
         }
     }
 
@@ -75,6 +81,7 @@ public sealed class ThemeService
         if (onlyIfVariantChanged && dark == IsDark && variant == Variant && accent == EffectiveAccent) return;
 
         IsDark = dark;
+        _folderBrushes.Clear();
         Variant = variant;
         IsAmoled = variant == PaletteVariant.Amoled;
         EffectiveAccent = accent;
@@ -164,7 +171,17 @@ public sealed class ThemeService
 
     public static Color ToColor(Rgb rgb, byte alpha = 255) => Color.FromArgb(alpha, rgb.R8, rgb.G8, rgb.B8);
 
-    public IBrush FolderBrush(double hue) => new SolidColorBrush(ToColor(FolderColors.ToRgb(hue, IsDark)));
+    // One shared brush per color: the tree asks for thousands of them on every refresh.
+    private readonly Dictionary<double, IBrush> _folderBrushes = [];
+
+    public IBrush FolderBrush(double hue)
+    {
+        if (_folderBrushes.TryGetValue(hue, out var b)) return b;
+        b = new ImmutableSolidColorBrush(ToColor(FolderColors.ToRgb(hue, IsDark)));
+        if (_folderBrushes.Count > 4096) _folderBrushes.Clear();
+        _folderBrushes[hue] = b;
+        return b;
+    }
 
     public IBrush Brush(string key) =>
         Application.Current?.Resources.TryGetValue("B." + key, out var v) == true && v is IBrush b ? b : Brushes.Gray;

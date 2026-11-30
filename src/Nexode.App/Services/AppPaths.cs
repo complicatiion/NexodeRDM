@@ -28,7 +28,7 @@ public static class AppPaths
     private static string ResolveDataDirectory()
     {
         if (Environment.GetEnvironmentVariable("NEXODE_DATA") is { Length: > 0 } env) return Ensure(env);
-        if (IsPortable) return Ensure(Path.Combine(AppDirectory, "data"));
+        if (IsPortable && Writable(Path.Combine(AppDirectory, "data")) is { } portable) return portable;
 
         string root;
         if (OperatingSystem.IsWindows())
@@ -46,6 +46,25 @@ public static class AppPaths
         }
 
         return Ensure(Path.Combine(root, "Nexode"));
+    }
+
+    /// <summary>Portable folder on a read-only medium (CD, protected share): Nexode falls back to the user folder instead of failing to start.</summary>
+    public static bool PortableReadOnly => IsPortable && !DataDirectory.StartsWith(AppDirectory, StringComparison.OrdinalIgnoreCase);
+
+    private static string? Writable(string dir)
+    {
+        try
+        {
+            Directory.CreateDirectory(dir);
+            var probe = Path.Combine(dir, ".write-test");
+            File.WriteAllText(probe, "");
+            File.Delete(probe);
+            return dir;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     private static string Ensure(string dir)

@@ -45,6 +45,7 @@ public enum OpenBehavior
 /// <summary>Per-installation settings (settings.json). Exported/imported as .nexode kind "settings".</summary>
 public sealed class AppSettings
 {
+    /// <summary>Interface language: "en", "de", "fr", "es" or "auto" (Windows display language); null = English.</summary>
     public string? Language { get; set; }
     public ThemeMode Theme { get; set; } = ThemeMode.Nexode;
     public AutoThemeSource AutoSource { get; set; } = AutoThemeSource.FixedTimes;
@@ -66,7 +67,12 @@ public sealed class AppSettings
     /// <summary>Theme naming generation: 2 = "Nexode"/"Dark"/"Shadow" since 0.0.6. Missing = older file (see <see cref="ThemeNames"/>).</summary>
     public int ThemeNames { get; set; } = Nexode.App.Services.ThemeNames.Current;
     public bool Greetings { get; set; } = true;
-    public bool ShowHints { get; set; } = true;
+    /// <summary>Explanatory hint lines in settings and dialogs (off by default since 0.1.1).</summary>
+    public bool ShowHints { get; set; }
+    /// <summary>Windows transparency effects (Mica on Windows 11, acrylic on Windows 10); off by default.</summary>
+    public bool Transparency { get; set; }
+    /// <summary>Rail buttons the user has hidden ("connections", "favorites", "profiles", "recent", "admin", "backups", "trash", "settings").</summary>
+    public List<string> RailHidden { get; set; } = ["backups"];
     public int TerminalFontSize { get; set; } = 13;
     public string TerminalFont { get; set; } = "";
     public int TerminalScrollback { get; set; } = 5000;
@@ -145,11 +151,24 @@ public sealed class AppSettings
 
     // ---- updates (off by default: no network access without consent)
     public bool UpdateCheck { get; set; }
+    /// <summary>Days between automatic checks: 0 = every start, 1 = daily, 7 = weekly (default).</summary>
+    public int UpdateIntervalDays { get; set; } = 7;
     public DateTime? LastUpdateCheckUtc { get; set; }
     public string? SkippedVersion { get; set; }
 
     // ---- connection history
     public bool ConnectionHistory { get; set; } = true;
+
+    // v0.0.9: screenshots and recordings (empty folder = Pictures/Nexode, Videos/Nexode)
+    public string ScreenshotFolder { get; set; } = "";
+    /// <summary>"window" (whole Nexode window) or "content" (active tab only).</summary>
+    public string ScreenshotArea { get; set; } = "window";
+    public bool ScreenshotOpen { get; set; }
+    public string RecordingFolder { get; set; } = "";
+    /// <summary>Target height: 0 = original size, else 1080 / 720 / 480.</summary>
+    public int RecordingHeight { get; set; }
+    public int RecordingFps { get; set; } = 30;
+    public bool RecordingCursor { get; set; } = true;
     /// <summary>Info cards closed with their X (ids).</summary>
     public List<string> DismissedHints { get; set; } = [];
     public bool Animations { get; set; } = true;
@@ -221,11 +240,16 @@ public sealed class AppSettings
                 var eq = line.IndexOf('=', StringComparison.Ordinal);
                 if (eq <= 0 || line.StartsWith(';') || line.StartsWith('[')) continue;
                 var key = line[..eq].Trim();
-                var on = line[(eq + 1)..].Trim() is "1" or "true" or "yes";
+                var value = line[(eq + 1)..].Trim();
+                var on = value is "1" or "true" or "yes";
                 switch (key)
                 {
                     case "TrayIcon": TrayIcon = on; break;
                     case "CloseToTray": CloseToTray = on; break;
+                    case "ShowHints": ShowHints = on; break;
+                    case "Transparency": Transparency = on; break;
+                    case "UpdateCheck": UpdateCheck = on; break;
+                    case "Language": Language = SetupLanguage(value) ?? Language; break;
                 }
             }
 
@@ -235,6 +259,17 @@ public sealed class AppSettings
         {
         }
     }
+
+    /// <summary>Installer language name ("german") or code ("de") to a Nexode language code.</summary>
+    public static string? SetupLanguage(string value) => value.ToLowerInvariant() switch
+    {
+        "english" or "en" => "en",
+        "german" or "de" => "de",
+        "french" or "fr" => "fr",
+        "spanish" or "es" => "es",
+        "auto" => "auto",
+        _ => null
+    };
 
     /// <summary>Settings JSON (file or .nexode payload) with the theme names of older versions translated.</summary>
     public static AppSettings? Parse(string json)
@@ -260,17 +295,23 @@ public sealed class AppSettings
     public void Save()
     {
         if (FilePath is null || SuppressSave) return;
-        try
+        // Background work (update check, sync) also saves: one writer at a time, else two writers share the temp file.
+        lock (_saveLock)
         {
-            var temp = FilePath + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(this, AppJson.Default.AppSettings), new UTF8Encoding(false));
-            File.Move(temp, FilePath, overwrite: true);
-        }
-        catch (IOException)
-        {
-            // Read-only medium etc.: settings stay in memory.
+            try
+            {
+                var temp = FilePath + ".tmp";
+                File.WriteAllText(temp, JsonSerializer.Serialize(this, AppJson.Default.AppSettings), new UTF8Encoding(false));
+                File.Move(temp, FilePath, overwrite: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                // Read-only medium etc.: settings stay in memory. InvalidOperation: a list changed while it was written.
+            }
         }
     }
+
+    private readonly Lock _saveLock = new();
 
     /// <summary>Copies the user-facing preferences (not data sources, device, window) from an import.</summary>
     public void ApplyPreferences(AppSettings o)
@@ -289,6 +330,8 @@ public sealed class AppSettings
         UseSystemAccent = o.UseSystemAccent;
         Greetings = o.Greetings;
         ShowHints = o.ShowHints;
+        Transparency = o.Transparency;
+        RailHidden = [.. o.RailHidden];
         TerminalFontSize = o.TerminalFontSize;
         TerminalFont = o.TerminalFont;
         TerminalScrollback = o.TerminalScrollback;
@@ -343,7 +386,15 @@ public sealed class AppSettings
         TrayIcon = o.TrayIcon;
         CloseToTray = o.CloseToTray;
         UpdateCheck = o.UpdateCheck;
+        UpdateIntervalDays = o.UpdateIntervalDays;
         ConnectionHistory = o.ConnectionHistory;
+        ScreenshotFolder = o.ScreenshotFolder;
+        ScreenshotArea = o.ScreenshotArea;
+        ScreenshotOpen = o.ScreenshotOpen;
+        RecordingFolder = o.RecordingFolder;
+        RecordingHeight = o.RecordingHeight;
+        RecordingFps = o.RecordingFps;
+        RecordingCursor = o.RecordingCursor;
     }
 
     /// <summary>Home page sections in order, completed with sections added in later versions.</summary>

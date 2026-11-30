@@ -11,8 +11,25 @@ public static class Loc
     private static ResourceDictionary? _applied;
 
     public const string DefaultLanguage = "en";
+    /// <summary>Setting value for "follow the display language of the system".</summary>
+    public const string AutoLanguage = "auto";
 
+    /// <summary>Language in use (always a real code, also when the setting is "auto").</summary>
     public static string Language { get; private set; } = DefaultLanguage;
+
+    /// <summary>The setting is "auto".</summary>
+    public static bool IsAuto { get; private set; }
+
+    // Display language of the user at start (Windows: the Windows display language; Linux/macOS: LANG / system).
+    private static readonly string SystemLanguage = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.ToLowerInvariant();
+
+    /// <summary>Language "auto" resolves to: the system display language when Nexode has it, else English.</summary>
+    public static string ResolveAuto(string? system = null)
+    {
+        var code = (system ?? SystemLanguage).ToLowerInvariant();
+        if (code.Length > 2) code = code[..2];
+        return Languages.Any(l => l.Code == code) ? code : DefaultLanguage;
+    }
 
     public static event Action? LanguageChanged;
 
@@ -29,6 +46,8 @@ public static class Loc
     public static void Apply(string? language)
     {
         var code = language?.ToLowerInvariant() ?? DefaultLanguage;
+        IsAuto = code == AutoLanguage;
+        if (IsAuto) code = ResolveAuto();
         if (code.Length > 2) code = code[..2];
         Language = Languages.Any(l => l.Code == code) ? code : DefaultLanguage;
         _current = Table(Language);
