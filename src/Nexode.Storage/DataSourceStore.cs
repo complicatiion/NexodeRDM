@@ -452,6 +452,33 @@ public sealed class DataSourceStore : IDisposable
         return cmd.ExecuteScalar();
     }
 
+    /// <summary>PRAGMA integrity_check: "ok" or the problems found.</summary>
+    public string CheckIntegrity()
+    {
+        lock (_gate)
+        {
+            using var cmd = _db.CreateCommand();
+            cmd.CommandText = "PRAGMA integrity_check";
+            var lines = new List<string>();
+            using var r = cmd.ExecuteReader();
+            while (r.Read()) lines.Add(r.GetString(0));
+            return string.Join("\n", lines);
+        }
+    }
+
+    /// <summary>VACUUM: rebuilds the file without free pages; returns the bytes saved.</summary>
+    public long Compact()
+    {
+        lock (_gate)
+        {
+            var before = new FileInfo(Path).Length;
+            using var cmd = _db.CreateCommand();
+            cmd.CommandText = "VACUUM";
+            cmd.ExecuteNonQuery();
+            return Math.Max(0, before - new FileInfo(Path).Length);
+        }
+    }
+
     public void Dispose()
     {
         lock (_gate)

@@ -15,11 +15,32 @@ public static class FolderColors
     /// <summary>Swatch hues offered in the color menu.</summary>
     public static IReadOnlyList<double> Swatches { get; } = [255, 285, 310, 335, 55, 75, 95, 120, 185, 210, 230, 0];
 
-    public static Rgb ToRgb(double hue, bool dark) => new Oklch(dark ? 0.74 : 0.56, dark ? 0.12 : 0.14, Normalize(hue)).ToRgb();
+    /// <summary>Strong fixed colors offered below the theme swatches (red, orange, yellow, green, blue, violet).</summary>
+    public static IReadOnlyList<string> Vivid { get; } = ["#E5243B", "#F97316", "#FACC15", "#16A34A", "#2563EB", "#9333EA"];
+
+    /// <summary>Values from this base up are exact RGB colors (base + 0xRRGGBB) instead of theme-adapted hues.</summary>
+    public const double FixedBase = 1000;
+
+    public static bool IsFixed(double value) => value >= FixedBase;
+
+    public static double Fixed(Rgb rgb) => FixedBase + ((rgb.R8 << 16) | (rgb.G8 << 8) | rgb.B8);
+
+    public static double Fixed(string hex) => Fixed(Rgb.FromHex(hex));
+
+    public static Rgb FixedRgb(double value)
+    {
+        var v = (int)Math.Clamp(value - FixedBase, 0, 0xFFFFFF);
+        return new Rgb(((v >> 16) & 0xFF) / 255d, ((v >> 8) & 0xFF) / 255d, (v & 0xFF) / 255d);
+    }
+
+    /// <summary>Hue of a stored color value (fixed colors: their own hue).</summary>
+    public static double HueOf(double value) => IsFixed(value) ? Oklch.FromRgb(FixedRgb(value)).H : Normalize(value);
+
+    public static Rgb ToRgb(double hue, bool dark) => IsFixed(hue) ? FixedRgb(hue) : new Oklch(dark ? 0.74 : 0.56, dark ? 0.12 : 0.14, Normalize(hue)).ToRgb();
 
     public static double Next(IEnumerable<double> siblingHues, double accentHue)
     {
-        var used = siblingHues.Select(Normalize).ToList();
+        var used = siblingHues.Select(HueOf).ToList();
         var best = Normalize(accentHue);
         var bestDistance = -1d;
         for (var i = 0; i < 24; i++)
@@ -43,7 +64,7 @@ public static class FolderColors
 
     public static double Distance(double a, double b)
     {
-        var d = Math.Abs(Normalize(a) - Normalize(b));
+        var d = Math.Abs(HueOf(a) - HueOf(b));
         return Math.Min(d, 360 - d);
     }
 

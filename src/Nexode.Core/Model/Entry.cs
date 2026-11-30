@@ -144,10 +144,10 @@ public sealed class EnvironmentDef
 
     public static IReadOnlyList<EnvironmentDef> Defaults { get; } =
     [
-        new() { Id = "production", Name = "Production", Short = "PROD", Color = "#E5484D", BuiltIn = true, Order = 0 },
+        new() { Id = "production", Name = "Production", Short = "PROD", Color = "#22A06B", BuiltIn = true, Order = 0 },
         new() { Id = "staging", Name = "Staging", Short = "STAGE", Color = "#F59E0B", BuiltIn = true, Order = 1 },
         new() { Id = "test", Name = "Test", Short = "TEST", Color = "#3B82F6", BuiltIn = true, Order = 2 },
-        new() { Id = "development", Name = "Development", Short = "DEV", Color = "#22A06B", BuiltIn = true, Order = 3 },
+        new() { Id = "development", Name = "Development", Short = "DEV", Color = "#E5484D", BuiltIn = true, Order = 3 },
         new() { Id = "trash", Name = "Trash", Short = "TRASH", Color = "#8B5E3C", BuiltIn = true, Order = 4 }
     ];
 }

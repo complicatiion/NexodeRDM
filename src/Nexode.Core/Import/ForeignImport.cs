@@ -19,7 +19,9 @@ public enum ForeignFormat
     SshConfig,
     WinScp,
     MobaXterm,
-    Remmina
+    Remmina,
+    Rdm,
+    List
 }
 
 /// <summary>Result of reading another tool's configuration: entries, plain secrets, warnings.</summary>
@@ -82,6 +84,8 @@ public static partial class ForeignImporters
         var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext == ".rdp") return ForeignFormat.RdpFile;
         if (ext == ".rdg") return ForeignFormat.RdcMan;
+        if (ext == ".rdm") return ForeignFormat.Rdm;
+        if (ext is ".csv" or ".tsv" or ".xlsx") return ListImport.Detect(path) ? ForeignFormat.List : null;
         string head;
         try
         {
@@ -95,11 +99,13 @@ public static partial class ForeignImporters
         }
 
         if (head.Contains("<RDCMan", StringComparison.Ordinal)) return ForeignFormat.RdcMan;
+        if (head.Contains("<RDMExport", StringComparison.Ordinal) || head.Contains("<ArrayOfConnection", StringComparison.Ordinal)) return ForeignFormat.Rdm;
         if (head.Contains("Connections", StringComparison.Ordinal) && (head.Contains("mrng", StringComparison.OrdinalIgnoreCase) || head.Contains("ConfVersion", StringComparison.Ordinal))) return ForeignFormat.MRemoteNg;
         if (head.Contains("full address:s:", StringComparison.OrdinalIgnoreCase)) return ForeignFormat.RdpFile;
         if (ext == ".remmina" || head.Contains("[remmina]", StringComparison.Ordinal)) return ForeignFormat.Remmina;
         if (ext == ".mxtsessions" || head.Contains("[Bookmarks", StringComparison.Ordinal)) return ForeignFormat.MobaXterm;
         if (head.Contains("[Sessions\\", StringComparison.Ordinal) || head.Contains("[Configuration\\", StringComparison.Ordinal)) return ForeignFormat.WinScp;
+        if (ext is ".json" or ".xml") return ListImport.Detect(path) ? ForeignFormat.List : null;
         if (Path.GetFileName(path) == "config" || head.TrimStart().StartsWith("Host ", StringComparison.OrdinalIgnoreCase)) return ForeignFormat.SshConfig;
         return null;
     }
